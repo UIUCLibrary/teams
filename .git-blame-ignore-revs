@@ -1,0 +1,5 @@
+# Formatting-only commits, skipped by `git blame` when configured with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Apply Omeka S coding standards (php-cs-fixer, formatting only)
+90ec92e330d3f6cdc50b8607ed5ae2e5486d2348
