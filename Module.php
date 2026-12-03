@@ -56,6 +56,7 @@ class Module extends AbstractModule
     {
         $globalSettings = $serviceLocator->get('Omeka\Settings');
         $globalSettings->set('teams_filter_bypass_roles', ["global_admin"]);
+        $globalSettings->set('teams_site_admin_make_user', '1');
 
         $conn = $serviceLocator->get('Omeka\Connection');
 
@@ -192,6 +193,15 @@ SQL;
             // registered with Doctrine during the upgrade step. Use the
             // "Sync Site Permissions" button on the module config page instead.
         }
+        if (version_compare($oldVersion, '4.2.1', '<')) {
+            // "Allow site admins to create new users" was not enforced before
+            // 4.2.1. Keep site admins able to create users where the setting
+            // was never saved; a saved "off" is now enforced.
+            $globalSettings = $serviceLocator->get('Omeka\Settings');
+            if ($globalSettings->get('teams_site_admin_make_user') === null) {
+                $globalSettings->set('teams_site_admin_make_user', '1');
+            }
+        }
     }
 
     public function updateAllUserSites()
@@ -257,6 +267,9 @@ SQL;
         }
         if (!$globalSettings->get('teams_editor_make_site')) {
             $acl->deny('editor', \Omeka\Entity\Site::class, 'create');
+        }
+        if (!$globalSettings->get('teams_site_admin_make_user')) {
+            $acl->deny('site_admin', \Omeka\Entity\User::class, 'create');
         }
     }
     /**
