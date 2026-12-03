@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Check coding standards (Omeka'\''s php-cs-fixer rules). Pass --fix to apply fixes.
+source "$(dirname "$0")/_common.sh"
+ensure_up
+if [[ "${1:-}" == "--fix" ]]; then
+    in_omeka vendor/bin/php-cs-fixer fix --config="$MODULE_DIR/.php-cs-fixer.dist.php"
+else
+    in_omeka vendor/bin/php-cs-fixer fix --config="$MODULE_DIR/.php-cs-fixer.dist.php" --dry-run --diff
+fi

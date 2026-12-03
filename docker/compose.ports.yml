@@ -1,0 +1,9 @@
+# Optional override publishing host ports for manual use of the stack:
+#   docker compose -f docker/docker-compose.yml -f docker/compose.ports.yml up -d
+services:
+  db:
+    ports:
+      - "${TEAMS_DB_PORT:-3307}:3306"
+  omeka:
+    ports:
+      - "${TEAMS_HTTP_PORT:-8080}:8080"

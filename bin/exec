@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Run a command in the Omeka container (cwd: Omeka root). Example: bin/exec php -v
+source "$(dirname "$0")/_common.sh"
+ensure_up
+in_omeka "$@"

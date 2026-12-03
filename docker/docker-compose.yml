@@ -1,3 +1,9 @@
+# Omeka S + MySQL stack for developing and testing the Teams module.
+#
+# The base file publishes no host ports so several copies (e.g. one per git
+# worktree, each with its own COMPOSE_PROJECT_NAME) can run side by side.
+# bin/ scripts derive a unique project name per checkout. To browse the admin
+# UI, also pass docker/compose.ports.yml (see docker/README.md).
 services:
   db:
     image: mysql:8.0
@@ -7,6 +13,7 @@ services:
       MYSQL_USER: omeka
       MYSQL_PASSWORD: omeka
       MYSQL_ROOT_PASSWORD: root
+      OMEKA_TEST_DB_NAME: omeka_test
     healthcheck:
       test:
         [
@@ -17,17 +24,18 @@ services:
       timeout: 5s
       retries: 30
       start_period: 10s
-    ports:
-      - "3307:3306"
     volumes:
       - omeka-db:/var/lib/mysql
+      - ./mysql/init-test-db.sh:/docker-entrypoint-initdb.d/init-test-db.sh:ro
 
   omeka:
+    image: teams-omeka:${OMEKA_VERSION:-v4.2.1}-php${PHP_VERSION:-8.3}
     build:
       context: ..
       dockerfile: docker/php/Dockerfile
       args:
-        OMEKA_VERSION: v4.2.1
+        OMEKA_VERSION: ${OMEKA_VERSION:-v4.2.1}
+        PHP_VERSION: ${PHP_VERSION:-8.3}
     depends_on:
       db:
         condition: service_healthy
@@ -37,12 +45,11 @@ services:
       OMEKA_DB_NAME: omeka
       OMEKA_DB_USER: omeka
       OMEKA_DB_PASSWORD: omeka
+      OMEKA_TEST_DB_NAME: omeka_test
       OMEKA_SERVER_URL: http://localhost:8080
       TEAMS_ADMIN_NAME: Admin
       TEAMS_ADMIN_EMAIL: admin@example.com
       TEAMS_ADMIN_PASSWORD: TeamsTestPass123!
-    ports:
-      - "8080:8080"
     volumes:
       - ../:/var/www/omeka-s/modules/Teams
     working_dir: /var/www/omeka-s

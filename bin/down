@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Stop this checkout'\''s Docker stack and delete its database volume.
+source "$(dirname "$0")/_common.sh"
+dc down -v

@@ -1,17 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Run from the Omeka S root, with Omeka's dev dependencies installed:
+        vendor/bin/phpunit -c modules/Teams/phpunit.xml.dist
+    or, from this module, inside the Docker stack: bin/test
+-->
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.5/phpunit.xsd"
-         bootstrap="tests/bootstrap.php"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.6/phpunit.xsd"
+         bootstrap="test/bootstrap.php"
          colors="true"
-         cacheDirectory=".phpunit.cache">
+         backupGlobals="false"
+         cacheResult="false"
+         convertDeprecationsToExceptions="false"
+         failOnRisky="true"
+         failOnWarning="true">
     <testsuites>
-        <testsuite name="Teams">
-            <directory>tests</directory>
+        <testsuite name="unit">
+            <directory>test/TeamsTest/Unit</directory>
+        </testsuite>
+        <testsuite name="db">
+            <directory>test/TeamsTest/Db</directory>
+        </testsuite>
+        <testsuite name="http">
+            <directory>test/TeamsTest/Http</directory>
         </testsuite>
     </testsuites>
-    <source>
+    <coverage>
         <include>
-            <directory>src</directory>
+            <directory suffix=".php">src</directory>
+            <file>Module.php</file>
         </include>
-    </source>
+    </coverage>
 </phpunit>

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Run PHPUnit. Extra arguments are passed through (e.g. --testsuite unit, --filter Foo).
+source "$(dirname "$0")/_common.sh"
+ensure_up
+in_omeka vendor/bin/phpunit -c "$MODULE_DIR/phpunit.xml.dist" "$@"

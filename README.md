@@ -100,30 +100,22 @@ For example, when a user changes their current team, it will also update their d
 
 ## Running Tests
 
-The Teams module includes unit tests to ensure code quality and prevent regressions. Tests are located in the `tests/` directory.
-
-### Prerequisites
-- PHPUnit installed in your Omeka S installation
-- Omeka S test environment configured
-
-### Running Tests
-Tests should be run from the Omeka S root directory (not from the module directory):
+All tooling runs in Docker; the host needs only Docker. From the module root:
 
 ```bash
-# From your Omeka S root directory
-cd /path/to/omeka-s
-vendor/bin/phpunit --bootstrap test/bootstrap.php modules/Teams/tests
+bin/check   # lint, coding standards, PHPStan, and the full PHPUnit suite
+bin/test    # PHPUnit only; e.g. bin/test --testsuite unit
 ```
 
-### Test Structure
-- `tests/Service/` - Service layer tests (e.g., AclRuleManager)
+In an existing Omeka S installation with its dev dependencies installed and
+`application/test/config/database.ini` pointing at a disposable database, the
+suite can also be run from the Omeka S root:
 
-### Writing Tests
-When contributing to the Teams module, please include tests for new functionality:
-- Service classes should have corresponding test classes in `tests/Service/`
-- Follow existing test patterns for consistency
-- Use PHPUnit mocking for dependencies
+```bash
+vendor/bin/phpunit -c modules/Teams/phpunit.xml.dist
+```
 
-### Dockerized Omeka integration environment
-
-For a committed, reproducible Omeka S + MySQL environment that installs and activates this module for manual or CI integration testing, see [`docker/README.md`](docker/README.md).
+Tests live in `test/TeamsTest`, in three suites mirroring Omeka S core:
+`Unit` (no database), `Db` (real application and database, rolled back after
+each test), and `Http` (full MVC dispatch). See [`docker/README.md`](docker/README.md)
+for details.

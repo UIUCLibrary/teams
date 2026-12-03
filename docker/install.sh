@@ -55,6 +55,16 @@ host     = "${OMEKA_DB_HOST}"
 port     = "${OMEKA_DB_PORT}"
 EOF_DB
 
+# The PHPUnit suite (Omeka\Test\DbTestCase and subclasses) reads its own
+# connection settings from here and wipes that database on every run.
+cat > application/test/config/database.ini <<EOF_DB
+user     = "${OMEKA_DB_USER}"
+password = "${OMEKA_DB_PASSWORD}"
+dbname   = "${OMEKA_TEST_DB_NAME:-omeka_test}"
+host     = "${OMEKA_DB_HOST}"
+port     = "${OMEKA_DB_PORT}"
+EOF_DB
+
 php -d xdebug.mode=off <<'PHP'
 <?php
 declare(strict_types=1);

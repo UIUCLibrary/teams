@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Build (if needed), start, and install the Docker stack for this checkout.
+source "$(dirname "$0")/_common.sh"
+dc up -d --wait
+in_omeka bash "$MODULE_DIR/docker/install.sh"

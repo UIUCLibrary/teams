@@ -1,64 +1,68 @@
-# Dockerized Omeka S test environment
+# Docker development and test environment
 
-This repo now includes a reproducible Omeka S + MySQL stack for manual testing and CI integration tests.
+All PHP tooling for this module (lint, coding standards, static analysis,
+tests) runs inside this stack, so the host needs only Docker. The `bin/`
+scripts at the repository root wrap it.
 
 ## What it provisions
 
-- Omeka S `v4.2.1`, cloned during the Docker image build
-- PHP 8.3 CLI with the Omeka-required extensions
-- MySQL 8
-- This `Teams` module bind-mounted into `modules/Teams`
-- A non-interactive installer that creates a test-only admin account and activates `Teams`
+- Omeka S `v4.2.1` (override with `OMEKA_VERSION`), installed **with its dev
+  dependencies**: PHPUnit 9, laminas-test, and php-cs-fixer, exactly as
+  upstream Omeka S and its modules use them
+- PHP 8.3 CLI (override with `PHP_VERSION`, e.g. `8.1`) with pcov and PHPStan
+- MySQL 8 with two databases: `omeka` (manual use) and `omeka_test` (wiped
+  and reinstalled by every PHPUnit run)
+- This module bind-mounted at `modules/Teams`, installed and active
 
-Test-only default admin credentials:
+The image is tagged `teams-omeka:<omeka>-php<php>` and shared by every
+checkout; each checkout (e.g. each git worktree) gets its own Compose
+project and database, named from its path, so several can run at once.
+
+## Everyday commands
+
+```bash
+bin/up            # build if needed, start, install Omeka + Teams
+bin/check         # the acceptance gate: lint + cs + stan + test
+bin/test          # PHPUnit; e.g. bin/test --testsuite unit, bin/test --filter Foo
+bin/cs [--fix]    # coding standards (Omeka's php-cs-fixer rules)
+bin/stan          # PHPStan
+bin/lint          # php -l on every module PHP file
+bin/exec <cmd>    # run a command in the Omeka container (cwd: Omeka root)
+bin/down          # stop and delete this checkout's stack and database
+```
+
+Every command starts the stack first if needed.
+
+## Browsing the admin UI
+
+The base Compose file publishes no host ports. To browse, add the ports
+override (defaults: 8080 for HTTP, 3307 for MySQL; override with
+`TEAMS_HTTP_PORT` / `TEAMS_DB_PORT`):
+
+```bash
+docker compose -f docker/docker-compose.yml -f docker/compose.ports.yml up -d
+```
+
+then open <http://localhost:8080/admin>. Test-only credentials:
 
 - Email: `admin@example.com`
 - Password: `TeamsTestPass123!`
 
-## Start the stack
+## Tests
 
-From the repository root:
+The suite (`phpunit.xml.dist`, `test/`) follows Omeka S core's layout and
+tiers:
 
-```bash
-docker compose -f docker/docker-compose.yml up -d --build
-```
+- `test/TeamsTest/Unit` — pure unit tests (`Omeka\Test\TestCase`)
+- `test/TeamsTest/Db` — against the real application and database
+  (`TeamsTest\DbTestCase`; one transaction per test, rolled back)
+- `test/TeamsTest/Http` — full MVC dispatch (`TeamsTest\HttpControllerTestCase`)
 
-## Install Omeka S and activate Teams
-
-Run the installer inside the Omeka container:
-
-```bash
-docker compose -f docker/docker-compose.yml exec -T omeka bash modules/Teams/docker/install.sh
-```
-
-The script is idempotent: you can rerun it safely.
-
-## Open the admin UI
-
-Browse to:
-
-- <http://localhost:8080/admin>
-
-## Run the committed integration test
-
-```bash
-docker compose -f docker/docker-compose.yml exec -T omeka php -d xdebug.mode=off modules/Teams/tests/integration/run.php
-```
-
-The test boots the real Omeka application, authenticates as the admin user, and verifies:
-
-- `Omeka\Api\Manager::search('team-user', [])` returns every `team_user` row without throwing
-- `Teams\Service\SitePermissionManager::syncAllSitePermissions()` creates correct `site_permission` rows for all fixture users
-
-## Tear everything down
-
-```bash
-docker compose -f docker/docker-compose.yml down -v
-```
+`test/bootstrap.php` drops `omeka_test`, installs a fresh Omeka S schema, and
+installs Teams on every run.
 
 ## Notes
 
-- The Omeka application code lives in the image at `/var/www/omeka-s`.
-- The database is persisted in the named Docker volume `omeka-db` until you run `down -v`.
-- The installer writes a local `config/database.ini` and `config/local.config.php` inside the container for this disposable test environment.
-- The credentials above are intentionally fake and are for local/CI testing only.
+- The database volume predates `omeka_test` if it was created before that
+  database was added; run `bin/down` once to recreate it.
+- The credentials above are intentionally fake and for local/CI use only.

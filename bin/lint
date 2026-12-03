@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Check every module PHP file for syntax errors.
+source "$(dirname "$0")/_common.sh"
+ensure_up
+in_omeka bash -c '
+errors="$(find modules/Teams -name "*.php" -not -path "*/vendor/*" -print0 \
+    | xargs -0 -n1 -P4 php -l 2>&1 | grep -v "^No syntax errors" || true)"
+if [[ -n "$errors" ]]; then echo "$errors"; exit 1; fi
+echo "No syntax errors."'

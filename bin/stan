@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Run PHPStan. Extra arguments are passed through (e.g. --generate-baseline).
+source "$(dirname "$0")/_common.sh"
+ensure_up
+in_omeka phpstan analyse --no-progress --configuration="$MODULE_DIR/phpstan.neon.dist" "$@"
