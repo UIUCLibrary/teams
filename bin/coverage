@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Run the test suite with code coverage, written to build/.
+#
+#   bin/coverage                       full report: build/coverage.txt, build/clover.xml
+#   bin/coverage --diff <base-ref>     also report coverage of the lines changed
+#                                      since <base-ref> (incl. uncommitted changes)
+#   bin/coverage --diff <ref> --min N  fail if diff coverage is below N percent
+source "$(dirname "$0")/_common.sh"
+
+base=""
+min=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --diff) base="$2"; shift 2 ;;
+        --min) min="$2"; shift 2 ;;
+        *) echo "Unknown argument: $1" >&2; exit 2 ;;
+    esac
+done
+
+ensure_up
+mkdir -p "$TEAMS_ROOT/build"
+in_omeka vendor/bin/phpunit -c "$MODULE_DIR/phpunit.xml.dist" \
+    --coverage-clover "$MODULE_DIR/build/clover.xml" \
+    --coverage-text="$MODULE_DIR/build/coverage.txt"
+sed -n '/Summary:/,/Lines:/p' "$TEAMS_ROOT/build/coverage.txt"
+
+if [[ -n "$base" ]]; then
+    # git runs on the host: worktree .git files point outside the container mount.
+    mergeBase="$(git -C "$TEAMS_ROOT" merge-base "$base" HEAD)"
+    git -C "$TEAMS_ROOT" diff -U0 --no-color "$mergeBase" -- '*.php' > "$TEAMS_ROOT/build/diff.patch"
+    echo
+    in_omeka php "$MODULE_DIR/bin/diff-coverage.php" \
+        "$MODULE_DIR/build/clover.xml" "$MODULE_DIR/build/diff.patch" ${min:+"$min"}
+fi

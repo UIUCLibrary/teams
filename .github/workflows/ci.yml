@@ -35,6 +35,9 @@ jobs:
       COMPOSE_PROJECT_NAME: teams-ci
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history so bin/coverage can find the merge base for diff coverage.
+          fetch-depth: 0
 
       # The container runs as www-data, which does not own the checkout.
       - name: Make the build output directory writable by the container
@@ -58,7 +61,29 @@ jobs:
 
       # Query-count ceilings are calibrated to the supported Omeka version.
       - name: Tests
+        if: ${{ !(matrix.php == '8.3' && !matrix.experimental) }}
         run: bin/test --log-junit modules/Teams/build/junit.xml ${{ matrix.experimental && '--exclude-group query-count' || '' }}
+
+      # One job also measures coverage: the whole suite, plus the lines this
+      # pull request changes, reported in the job summary.
+      - name: Tests with coverage
+        if: ${{ matrix.php == '8.3' && !matrix.experimental }}
+        run: |
+          set -o pipefail
+          base="${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}"
+          bin/coverage --diff "$base" | tee build/coverage-report.txt
+          { echo '## Coverage'; echo '```'; cat build/coverage-report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage
+        if: ${{ always() && matrix.php == '8.3' && !matrix.experimental }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            build/clover.xml
+            build/coverage.txt
+            build/coverage-report.txt
+          if-no-files-found: ignore
 
       - name: Upload test results
         if: always()
