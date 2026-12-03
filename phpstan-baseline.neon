@@ -1,0 +1,1039 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to an undefined method Laminas\\View\\Renderer\\PhpRenderer\:\:formCollection\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Module.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\Resource\:\:getMedia\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Module.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: Module.php
+
+		-
+			message: '#^Cannot call method add\(\) on object\|string\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: Module.php
+
+		-
+			message: '#^Cannot call method assetUrl\(\) on object\|string\.$#'
+			identifier: method.nonObject
+			count: 5
+			path: Module.php
+
+		-
+			message: '#^Cannot call method get\(\) on object\|string\.$#'
+			identifier: method.nonObject
+			count: 7
+			path: Module.php
+
+		-
+			message: '#^Cannot call method getEntityClass\(\) on object\|string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: Module.php
+
+		-
+			message: '#^Cannot call method getInputFilter\(\) on object\|string\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: Module.php
+
+		-
+			message: '#^Cannot call method getOption\(\) on object\|string\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: Module.php
+
+		-
+			message: '#^Cannot call method headLink\(\) on object\|string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: Module.php
+
+		-
+			message: '#^Cannot call method headScript\(\) on object\|string\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: Module.php
+
+		-
+			message: '#^Cannot call method params\(\) on object\|string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: Module.php
+
+		-
+			message: '#^Cannot call method partial\(\) on object\|string\.$#'
+			identifier: method.nonObject
+			count: 14
+			path: Module.php
+
+		-
+			message: '#^Cannot call method setOption\(\) on object\|string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: Module.php
+
+		-
+			message: '#^Cannot call method vars\(\) on object\|string\.$#'
+			identifier: method.nonObject
+			count: 12
+			path: Module.php
+
+		-
+			message: '#^Class Collecting\\Api\\Adapter\\CollectingItemAdapter not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: Module.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: Module.php
+
+		-
+			message: '#^Method Teams\\Module\:\:handleConfigForm\(\) should return bool but return statement is missing\.$#'
+			identifier: return.missing
+			count: 2
+			path: Module.php
+
+		-
+			message: '#^Method Teams\\Module\:\:listTeams\(\) invoked with 2 parameters, 0\-1 required\.$#'
+			identifier: arguments.count
+			count: 2
+			path: Module.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 3
+			path: Module.php
+
+		-
+			message: '#^Variable \$role_array might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: Module.php
+
+		-
+			message: '#^Variable \$team might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: Module.php
+
+		-
+			message: '#^Class Teams\\Controller\\ItemController not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: config/module.config.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:getResource\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Acl/TeamRolePermissionAssertion.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:getSite\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Acl/TeamRolePermissionAssertion.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:getTeam\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Acl/TeamRolePermissionAssertion.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\AbstractTeamEntityAdapter\:\:batchCreate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/AbstractTeamEntityAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\AbstractTeamEntityAdapter\:\:batchDelete\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/AbstractTeamEntityAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\AbstractTeamEntityAdapter\:\:batchUpdate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/AbstractTeamEntityAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\AbstractTeamEntityAdapter\:\:getRepresentationClass\(\) should return string but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/AbstractTeamEntityAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:getName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setDescription\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamAdapter.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Api\\Adapter\\TeamAdapter\:\:buildQueryMultipleValuesItself\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamAdapter\:\:batchCreate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamAdapter\:\:batchDelete\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamAdapter\:\:batchUpdate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamAdapter.php
+
+		-
+			message: '#^Parameter \#1 \$team of class Teams\\Entity\\TeamResource constructor expects Teams\\Entity\\Team, Omeka\\Entity\\EntityInterface given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Api/Adapter/TeamAdapter.php
+
+		-
+			message: '#^Parameter \#1 \$team of class Teams\\Entity\\TeamResourceTemplate constructor expects Teams\\Entity\\Team, Omeka\\Entity\\EntityInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Adapter/TeamAdapter.php
+
+		-
+			message: '#^Parameter \#1 \$team of class Teams\\Entity\\TeamSite constructor expects Teams\\Entity\\Team, Omeka\\Entity\\EntityInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Adapter/TeamAdapter.php
+
+		-
+			message: '#^Parameter \#1 \$team of class Teams\\Entity\\TeamUser constructor expects Teams\\Entity\\Team, Omeka\\Entity\\EntityInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Adapter/TeamAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setDescription\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamResourceAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamResourceAdapter.php
+
+		-
+			message: '#^Call to static method batchCreate\(\) on an unknown class CSVImport\\Api\\Adapter\\EntityAdapter\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Api/Adapter/TeamResourceAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamResourceAdapter\:\:batchCreate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamResourceAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamResourceAdapter\:\:batchDelete\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamResourceAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamResourceAdapter\:\:batchUpdate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamResourceAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamResourceAdapter\:\:update\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamResourceAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setTeamId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamResourceTemplateAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setTeamResourceId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamResourceTemplateAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamResourceTemplateAdapter\:\:batchCreate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamResourceTemplateAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamResourceTemplateAdapter\:\:batchDelete\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamResourceTemplateAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamResourceTemplateAdapter\:\:batchUpdate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamResourceTemplateAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamResourceTemplateAdapter\:\:read\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamResourceTemplateAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamResourceTemplateAdapter\:\:update\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamResourceTemplateAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:getName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setCanAddItems\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setCanAddItemsets\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setCanAddSitePages\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setCanAddUsers\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setCanDeleteResources\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setCanModifyResources\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setComment\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Api\\Adapter\\TeamRoleAdapter\:\:buildQueryMultipleValuesItself\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamRoleAdapter\:\:batchCreate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamRoleAdapter\:\:batchDelete\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamRoleAdapter\:\:batchUpdate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Right side of \|\| is always false\.$#'
+			identifier: booleanOr.rightAlwaysFalse
+			count: 6
+			path: src/Api/Adapter/TeamRoleAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setSite\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamSiteAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setTeam\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamSiteAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamSiteAdapter\:\:batchCreate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamSiteAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamSiteAdapter\:\:batchDelete\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamSiteAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamSiteAdapter\:\:batchUpdate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamSiteAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamSiteAdapter\:\:read\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamSiteAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setCurrent\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamUserAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setRole\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamUserAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setTeamId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamUserAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setUserId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamUserAdapter.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Api\\Adapter\\TeamUserAdapter\:\:buildQueryMultipleValuesItself\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Adapter/TeamUserAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamUserAdapter\:\:batchCreate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamUserAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamUserAdapter\:\:batchDelete\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamUserAdapter.php
+
+		-
+			message: '#^Method Teams\\Api\\Adapter\\TeamUserAdapter\:\:batchUpdate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Api/Adapter/TeamUserAdapter.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getDescription\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getTeamAssets\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getTeamResourceTemplates\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getTeamResources\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getTeamSites\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getTeamUsers\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Api/Representation/TeamRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getResource\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Api/Representation/TeamResourceRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getTeam\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamResourceRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getResourceTemplate\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamResourceTemplateRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getTeam\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamResourceTemplateRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getCanAddItems\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRoleRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getCanAddItemsets\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRoleRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getCanAddSitePages\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRoleRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getCanAddUsers\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRoleRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getCanDeleteResources\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRoleRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getCanModifyResources\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRoleRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getComment\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRoleRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRoleRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getResources\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamRoleRepresentation.php
+
+		-
+			message: '#^Method Teams\\Api\\Representation\\TeamRoleRepresentation\:\:getReference\(\) should return Omeka\\Api\\Representation\\ResourceReference but returns Teams\\Api\\Representation\\TeamRoleRepresentation\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Api/Representation/TeamRoleRepresentation.php
+
+		-
+			message: '#^Parameter \#1 \$resource of class Teams\\Api\\Representation\\TeamRoleRepresentation constructor expects Omeka\\Entity\\EntityInterface, Omeka\\Api\\ResourceInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Representation/TeamRoleRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getSite\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamSiteRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getTeam\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamSiteRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamUserReference.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getCurrent\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamUserRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getRole\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamUserRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getTeam\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamUserRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getUser\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Representation/TeamUserRepresentation.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\Stdlib\\RequestInterface\:\:getPost\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: src/Controller/AddController.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\Stdlib\\RequestInterface\:\:isPost\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Controller/AddController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\AddController\:\:api\(\)\.$#'
+			identifier: method.notFound
+			count: 8
+			path: src/Controller/AddController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\AddController\:\:getForm\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Controller/AddController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\AddController\:\:identity\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: src/Controller/AddController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\AddController\:\:jobDispatcher\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/AddController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\AddController\:\:messenger\(\)\.$#'
+			identifier: method.notFound
+			count: 6
+			path: src/Controller/AddController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\AddController\:\:teamAuth\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Controller/AddController.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\Stdlib\\RequestInterface\:\:getPost\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Controller/DeleteController.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\Stdlib\\RequestInterface\:\:isPost\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Controller/DeleteController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\DeleteController\:\:api\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: src/Controller/DeleteController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\DeleteController\:\:identity\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Controller/DeleteController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\DeleteController\:\:messenger\(\)\.$#'
+			identifier: method.notFound
+			count: 6
+			path: src/Controller/DeleteController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\DeleteController\:\:teamAuth\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Controller/DeleteController.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\Stdlib\\RequestInterface\:\:getPost\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: src/Controller/IndexController.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\Stdlib\\RequestInterface\:\:isPost\(\)\.$#'
+			identifier: method.notFound
+			count: 5
+			path: src/Controller/IndexController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\IndexController\:\:api\(\)\.$#'
+			identifier: method.notFound
+			count: 5
+			path: src/Controller/IndexController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\IndexController\:\:currentSite\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/IndexController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\IndexController\:\:getForm\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: src/Controller/IndexController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\IndexController\:\:identity\(\)\.$#'
+			identifier: method.notFound
+			count: 7
+			path: src/Controller/IndexController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\IndexController\:\:jobDispatcher\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/IndexController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\IndexController\:\:messenger\(\)\.$#'
+			identifier: method.notFound
+			count: 9
+			path: src/Controller/IndexController.php
+
+		-
+			message: '#^Parameter \#3 \$options of method Laminas\\Mvc\\Controller\\Plugin\\Redirect\:\:toRoute\(\) expects array, true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/IndexController.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\Stdlib\\RequestInterface\:\:getPost\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: src/Controller/TrashController.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\Stdlib\\RequestInterface\:\:isPost\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/TrashController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\TrashController\:\:api\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: src/Controller/TrashController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\TrashController\:\:browse\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/TrashController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\TrashController\:\:getForm\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Controller/TrashController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\TrashController\:\:identity\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/TrashController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\TrashController\:\:paginator\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/TrashController.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\Stdlib\\RequestInterface\:\:getPost\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/UpdateController.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\Stdlib\\RequestInterface\:\:isPost\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Controller/UpdateController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\UpdateController\:\:api\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Controller/UpdateController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\UpdateController\:\:getForm\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/UpdateController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\UpdateController\:\:identity\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: src/Controller/UpdateController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\UpdateController\:\:jobDispatcher\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/UpdateController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\UpdateController\:\:messenger\(\)\.$#'
+			identifier: method.notFound
+			count: 5
+			path: src/Controller/UpdateController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\UpdateController\:\:settings\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/UpdateController.php
+
+		-
+			message: '#^Call to an undefined method Teams\\Controller\\UpdateController\:\:teamAuth\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/UpdateController.php
+
+		-
+			message: '#^Property Teams\\Entity\\TeamRole\:\:\$team_users \(array\<Teams\\Entity\\TeamUser\>\) does not accept Doctrine\\Common\\Collections\\ArrayCollection\<\*NEVER\*, \*NEVER\*\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Entity/TeamRole.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: src/Form/Element/AbstractGroupBySelect.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Form/Element/AbstractGroupBySelect.php
+
+		-
+			message: '#^Variable \$valueOptions might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: src/Form/Element/AbstractGroupBySelect.php
+
+		-
+			message: '#^Method Teams\\Form\\Element\\AllSiteSelect\:\:setValueOptions\(\) should return \$this\(Teams\\Form\\Element\\AllSiteSelect\) but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Form/Element/AllSiteSelect.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Form/Element/AllSiteSelectOrdered.php
+
+		-
+			message: '#^Access to an undefined property Teams\\Form\\Element\\TeamSelect\:\:\$urlHelper\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Form/Element/TeamSelect.php
+
+		-
+			message: '#^Access to an undefined property Teams\\Form\\Element\\UserSelect\:\:\$team_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Form/Element/UserSelect.php
+
+		-
+			message: '#^Method Teams\\Form\\Element\\UserSelect\:\:setValueOptions\(\) should return \$this\(Teams\\Form\\Element\\UserSelect\) but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: src/Form/Element/UserSelect.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of function in_array expects array, Omeka\\Job\\Valid given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Job/UpdateTeamResources.php
+
+		-
+			message: '#^Property Teams\\Mvc\\Controller\\Plugin\\TeamAuth\:\:\$logger \(Omeka\\Mvc\\Controller\\Plugin\\Logger\) does not accept Laminas\\Log\\Logger\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: src/Mvc/Controller/Plugin/TeamAuth.php
+
+		-
+			message: '#^Instantiated class Teams\\Controller\\ResourceTemplateController not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Service/ResourceTemplateControllerFactory.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\View\\Renderer\\RendererInterface\:\:api\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/View/Helper/AddTeam.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\View\\Renderer\\RendererInterface\:\:identity\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/View/Helper/AddTeam.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\View\\Renderer\\RendererInterface\:\:partial\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/View/Helper/AddTeam.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\View\\Renderer\\RendererInterface\:\:formSelect\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/View/Helper/AllUserSelect.php
+
+		-
+			message: '#^Parameter \#1 \$formElementManager of class Laminas\\Form\\Factory constructor expects Laminas\\Form\\FormElementManager\|null, Laminas\\ServiceManager\\ServiceLocatorInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/View/Helper/AllUserSelect.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\View\\Renderer\\RendererInterface\:\:api\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/View/Helper/AllUserSelector.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\View\\Renderer\\RendererInterface\:\:partial\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/View/Helper/AllUserSelector.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\View\\Renderer\\RendererInterface\:\:params\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/View/Helper/BypassTeamsSortSelector.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\View\\Renderer\\RendererInterface\:\:partial\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/View/Helper/BypassTeamsSortSelector.php
+
+		-
+			message: '#^Call to an undefined method Laminas\\View\\Renderer\\RendererInterface\:\:identity\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/View/Helper/RoleAuth.php

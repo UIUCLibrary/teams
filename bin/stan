@@ -1,5 +1,13 @@
 #!/usr/bin/env bash
-# Run PHPStan. Extra arguments are passed through (e.g. --generate-baseline).
+# Run PHPStan. Extra arguments are passed through. Use --generate-baseline
+# (no value) to rewrite phpstan-baseline.neon after fixing baselined errors.
 source "$(dirname "$0")/_common.sh"
 ensure_up
-in_omeka phpstan analyse --no-progress --configuration="$MODULE_DIR/phpstan.neon.dist" "$@"
+args=()
+for arg in "$@"; do
+    if [[ "$arg" == "--generate-baseline" ]]; then
+        arg="--generate-baseline=$MODULE_DIR/phpstan-baseline.neon"
+    fi
+    args+=("$arg")
+done
+in_omeka phpstan analyse --no-progress --configuration="$MODULE_DIR/phpstan.neon.dist" ${args[@]+"${args[@]}"}

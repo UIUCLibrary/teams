@@ -3,6 +3,7 @@ namespace TeamsTest\Db;
 
 use Omeka\Module\Manager as ModuleManager;
 use TeamsTest\DbTestCase;
+use TeamsTest\TeamRolePermissions;
 
 /**
  * Verifies the DB test harness itself: Teams installed, fixtures, identity.
@@ -24,7 +25,7 @@ class HarnessTest extends DbTestCase
     public function testFixturesCreateTeamMembership(): void
     {
         $team = $this->createTeam();
-        $role = $this->createTeamRole(self::ALL_PERMISSIONS);
+        $role = $this->createTeamRole(TeamRolePermissions::ALL);
         $user = $this->createUser('editor');
 
         $this->addUserToTeam($user, $team, $role, true);

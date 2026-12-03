@@ -1,0 +1,24 @@
+# Static analysis for the Teams module. Run via bin/stan (inside Docker,
+# where Omeka S is installed two directories up).
+#
+# Existing findings are recorded in phpstan-baseline.neon so only new code is
+# held to this level. Raise the level, and shrink the baseline, over time.
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    # Lowest supported PHP version (Omeka S 4.2 requires 8.1).
+    phpVersion:
+        min: 80100
+        max: 80499
+    paths:
+        - Module.php
+        - src
+        - test
+        - config
+    excludePaths:
+        - data/doctrine-proxies
+    bootstrapFiles:
+        - ../../bootstrap.php
+    tmpDir: /tmp/phpstan-teams

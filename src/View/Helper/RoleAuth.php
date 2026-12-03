@@ -5,7 +5,6 @@ namespace Teams\View\Helper;
 use Doctrine\ORM\EntityManager;
 use InvalidArgumentException;
 use Laminas\View\Helper\AbstractHelper;
-use Omeka\Api\Resource;
 use Omeka\Entity\User;
 
 class RoleAuth extends AbstractHelper
@@ -30,11 +29,6 @@ class RoleAuth extends AbstractHelper
     private function isGlobAdmin()
     {
         return $this->user()->getRole() === 'global_admin';
-    }
-
-    public function userIsAllowed(User $user, Resource $resource, $action): bool
-    {
-
     }
 
     public function teamAuthorized(string $action, string $domain, int $team = 0)

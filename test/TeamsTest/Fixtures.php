@@ -23,30 +23,6 @@ use Teams\Entity\TeamUser;
  */
 trait Fixtures
 {
-    /**
-     * Team role permissions granting every Teams capability.
-     */
-    public const ALL_PERMISSIONS = [
-        'can_add_users' => 1,
-        'can_add_items' => 1,
-        'can_add_itemsets' => 1,
-        'can_modify_resources' => 1,
-        'can_delete_resources' => 1,
-        'can_add_site_pages' => 1,
-    ];
-
-    /**
-     * Team role permissions granting no Teams capability.
-     */
-    public const NO_PERMISSIONS = [
-        'can_add_users' => 0,
-        'can_add_items' => 0,
-        'can_add_itemsets' => 0,
-        'can_modify_resources' => 0,
-        'can_delete_resources' => 0,
-        'can_add_site_pages' => 0,
-    ];
-
     private static int $fixtureCounter = 0;
 
     /**
@@ -186,7 +162,7 @@ trait Fixtures
 
     /**
      * @param array $permissions Map of team role permission flags; see
-     *     ALL_PERMISSIONS. Unspecified flags default to 0.
+     *     TeamRolePermissions. Unspecified flags default to 0.
      * @param string|null $name
      * @return TeamRoleRepresentation
      */
@@ -195,7 +171,7 @@ trait Fixtures
         return $this->api()->create('team-role', [
             'o:name' => $name ?? $this->uniqueName('role'),
             'comment' => 'Fixture team role',
-        ] + $permissions + self::NO_PERMISSIONS)->getContent();
+        ] + $permissions + TeamRolePermissions::NONE)->getContent();
     }
 
     /**
