@@ -12,8 +12,7 @@ use TeamsTest\TeamRolePermissions;
  * API create and reads the Teams keys the user form submits:
  * o-module-teams:Team (submitted team ids, -1 for a new personal team),
  * o-module-teams:TeamRole (team role id by submitted team id),
- * o-module-teams:DefaultTeam (one submitted team id, -1, or the blank 0),
- * and update_default_sites.
+ * and o-module-teams:DefaultTeam (one submitted team id, -1, or the blank 0).
  */
 class UserCreateTeamsTest extends DbTestCase
 {
@@ -162,7 +161,7 @@ class UserCreateTeamsTest extends DbTestCase
     /**
      * Known bug: the handler reads the Teams form keys without isset guards,
      * so creating a user without them aborts with an "Undefined array key"
-     * PHP warning after the user row itself was already created.
+     * PHP warning. The API transaction rolls the new user row back.
      *
      * PHPUnit 9.6 deprecates expectWarning() and this suite fails on test
      * warnings, so the converted warning exception is caught directly.
@@ -181,24 +180,23 @@ class UserCreateTeamsTest extends DbTestCase
             $this->assertStringContainsString('o-module-teams:Team', $e->getMessage());
         }
 
-        $this->assertSame(1, (int) $this->connection()->fetchOne(
+        $this->assertSame(0, (int) $this->connection()->fetchOne(
             'SELECT COUNT(*) FROM user WHERE email = ?',
             ['june@example.com']
         ));
     }
 
     /**
-     * update_default_sites makes SitePermissionManager write the user's
-     * default_item_sites setting to the site ids of the user's current team.
+     * Default item sites follow the new user's current team (ADR-019).
      */
-    public function testCreateWithUpdateDefaultSitesSetsDefaultItemSites(): void
+    public function testCreateSetsDefaultItemSitesToCurrentTeamsSites(): void
     {
         $role = $this->createTeamRole(TeamRolePermissions::ALL);
         $team = $this->createTeam();
         $site = $this->createSite([$team->id()]);
         $this->clearEntityManager();
 
-        $userId = $this->createUserViaForm('Karl', [$team->id()], [$team->id() => $role->id()], $team->id(), true);
+        $userId = $this->createUserViaForm('Karl', [$team->id()], [$team->id() => $role->id()], $team->id());
 
         $userSettings = $this->userSettings();
         $userSettings->setTargetId($userId);
@@ -213,7 +211,7 @@ class UserCreateTeamsTest extends DbTestCase
      * @param int|string $defaultTeamId Submitted default team id.
      * @return int The new user's id.
      */
-    private function createUserViaForm(string $name, array $teamIds, array $roleIdsByTeamId, $defaultTeamId, bool $updateDefaultSites = false): int
+    private function createUserViaForm(string $name, array $teamIds, array $roleIdsByTeamId, $defaultTeamId): int
     {
         $content = $this->api()->create('users', [
             'o:email' => strtolower($name) . '@example.com',
@@ -223,7 +221,6 @@ class UserCreateTeamsTest extends DbTestCase
             'o-module-teams:Team' => $teamIds,
             'o-module-teams:TeamRole' => $roleIdsByTeamId,
             'o-module-teams:DefaultTeam' => $defaultTeamId,
-            'update_default_sites' => $updateDefaultSites,
         ])->getContent();
         assert($content instanceof UserRepresentation);
 

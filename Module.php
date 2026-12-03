@@ -4,6 +4,7 @@ namespace Teams;
 use Collecting\Api\Adapter\CollectingItemAdapter;
 use Omeka\Api\Adapter\AssetAdapter;
 use Omeka\Api\Adapter\UserAdapter;
+use Omeka\Entity\Item;
 use Omeka\Entity\Resource;
 use Omeka\Mvc\Controller\Plugin\Messenger;
 use Doctrine\ORM\QueryBuilder;
@@ -15,6 +16,7 @@ use Teams\Entity\Team;
 use Teams\Entity\TeamAsset;
 use Teams\Entity\TeamResource;
 use Teams\Entity\TeamResourceTemplate;
+use Teams\Entity\TeamRole;
 use Teams\Entity\TeamSite;
 use Teams\Entity\TeamUser;
 use Teams\Form\ConfigForm;
@@ -23,8 +25,7 @@ use Teams\Form\Element\AllTeamSelect;
 use Teams\Form\Element\BlankTeamSelect;
 use Teams\Form\Element\RoleSelect;
 use Teams\Form\Element\TeamSelect;
-use Teams\Service\ItemSiteSyncManager;
-use Teams\Service\SitePermissionManager;
+use Teams\Service\CoreProjectionSync;
 use Teams\Stdlib\TeamIds;
 use Omeka\Api\Adapter\ItemAdapter;
 use Omeka\Api\Adapter\ItemSetAdapter;
@@ -49,6 +50,13 @@ class Module extends AbstractModule
     public function onBootstrap(MvcEvent $event)
     {
         parent::onBootstrap($event);
+        // Teams\Api\Manager nests API writes in one transaction; savepoints
+        // let a failed nested write roll back without poisoning the outer
+        // one (ADR-016). Must be set before any transaction starts.
+        $connection = $this->getServiceLocator()->get('Omeka\Connection');
+        if (!$connection->isTransactionActive()) {
+            $connection->setNestTransactionsWithSavepoints(true);
+        }
         $this->addAclRules();
     }
 
@@ -204,11 +212,6 @@ SQL;
         }
     }
 
-    public function updateAllUserSites()
-    {
-        $this->getServiceLocator()->get(SitePermissionManager::class)->updateAllUserDefaultSites();
-    }
-
     public function handleConfigForm(AbstractController $controller)
     {
         $globalSettings = $this->getServiceLocator()->get('Omeka\Settings');
@@ -221,7 +224,7 @@ SQL;
         $globalSettings->set('teams_filter_bypass_roles', $params['teams_filter_bypass_roles']);
 
         if (!empty($params['teams_sync_site_permissions'])) {
-            $this->getServiceLocator()->get(SitePermissionManager::class)->syncAllSitePermissions();
+            $this->getServiceLocator()->get(CoreProjectionSync::class)->rebuild();
         }
     }
 
@@ -305,20 +308,6 @@ SQL;
 
             ],
         ]);
-        //        $informationFieldset->add([
-        //            'name' => 'update_default_sites',
-        //            'type' => 'checkbox',
-        //            'options' => [
-        //                'label' => 'Use Teams for default sites?', // @translate
-        //                'info' => 'Default sites for this user will be those in the selected teams(s) above.', // @translate
-        //
-        //            ],
-        //            'attributes' => [
-        //                'id' => 'update_default_sites',
-        //                'value' => false,
-        //
-        //            ],
-        //        ]);
     }
 
     /**
@@ -992,38 +981,7 @@ SQL;
                 ;
                 $em->flush();
             }
-
-            //handle user sites
-            if ($request->getContent()['update_default_sites']) {
-
-                //handle user sites
-                $this->updateUserSites($user_id);
-            }
         }
-    }
-
-    /**
-     * Synchronizes an item's site membership with its teams' site associations.
-     *
-     * Args:
-     *     item_id: The Omeka item's id.
-     *     flush: Whether to flush the entity manager immediately. Callers that
-     *         invoke this repeatedly in a loop (for example, when a team's
-     *         site associations change and every one of the team's items
-     *         needs to be re-synced) should pass false and flush once after
-     *         the loop instead, since Doctrine recomputes change sets for
-     *         every managed entity on each flush() call, making a flush per
-     *         item prohibitively slow for teams with many items.
-     */
-    public function updateItemSites($item_id, bool $flush = true)
-    {
-        $this->getServiceLocator()->get(ItemSiteSyncManager::class)
-            ->syncSitesForItem((int) $item_id, $flush);
-    }
-
-    public function updateUserSites($user_id)
-    {
-        $this->getServiceLocator()->get(SitePermissionManager::class)->updateUserDefaultSites($user_id);
     }
 
     /**
@@ -1559,20 +1517,6 @@ SQL;
         echo $view->partial('teams/partial/resource-template/add', ['team_id' => $team_id]);
     }
 
-    public function itemDelete(Event $event)
-    {
-        $itemIds = [];
-        if ($event->getParam('resource_ids')) {
-            $itemIds = $event->getParam('resource_ids');
-        } else {
-            $itemIds[] = $event->getParam('entity')->getResource()->getId();
-        }
-
-        foreach ($itemIds as $itemId) {
-            $this->updateItemSites($itemId);
-        }
-    }
-
     /**
      * On update, remove all TeamResources associated with item and associated media, and generate new TeamResources
      * based on form data
@@ -1629,8 +1573,6 @@ SQL;
                     }
                     $em->flush();
                 }
-                //once teams are updated, sync item-site
-                $this->updateItemSites($request->getId());
             }
         }
     }
@@ -1978,6 +1920,51 @@ SQL;
     {
         $services = $this->getServiceLocator();
 
+        // Core projection (ADR-016): record which items, sites and users a
+        // change to team links affects; Teams\Api\Manager applies them when
+        // the outermost API write finishes. Listeners stay lazy: the service
+        // is only built when a team link actually changes.
+        $projectionUsed = false;
+        $recordChange = function (Event $event) use ($services, &$projectionUsed) {
+            $projectionUsed = true;
+            $services->get(CoreProjectionSync::class)->recordChange($event->getTarget());
+        };
+        foreach ([TeamResource::class, TeamSite::class, TeamUser::class] as $teamLink) {
+            foreach (['entity.persist.post', 'entity.update.post', 'entity.remove.post'] as $eventName) {
+                $sharedEventManager->attach($teamLink, $eventName, $recordChange);
+            }
+        }
+        $sharedEventManager->attach(TeamRole::class, 'entity.update.post', $recordChange);
+        // Core's item form can edit an item's sites directly.
+        $sharedEventManager->attach(Item::class, 'entity.persist.post', $recordChange);
+        $sharedEventManager->attach(Item::class, 'entity.update.post', $recordChange);
+        $sharedEventManager->attach(
+            \Omeka\Entity\Site::class,
+            'entity.remove.pre',
+            function (Event $event) use ($services, &$projectionUsed) {
+                $site = $event->getTarget();
+                if ($site instanceof \Omeka\Entity\Site) {
+                    $projectionUsed = true;
+                    $services->get(CoreProjectionSync::class)->recordSiteRemoval($site->getId());
+                }
+            }
+        );
+        // Backstop for team-link writes made outside the API in a request.
+        $sharedEventManager->attach(
+            'Laminas\Mvc\Application',
+            MvcEvent::EVENT_FINISH,
+            function () use ($services, &$projectionUsed) {
+                if (!$projectionUsed) {
+                    return;
+                }
+                $projection = $services->get(CoreProjectionSync::class);
+                if ($projection->hasPending()) {
+                    $services->get('Omeka\Logger')->warn('[Teams] Team links changed outside the API; applying the core projection at the end of the request.');
+                    $projection->flushPending();
+                }
+            }
+        );
+
         $sharedEventManager->attach(
             'Omeka\Controller\Admin\Item',
             'view.advanced_search',
@@ -2191,12 +2178,6 @@ SQL;
             ItemAdapter::class,
             'api.hydrate.post',
             [$this, 'itemUpdate']
-        );
-
-        $sharedEventManager->attach(
-            'Teams\Controller\IndexController',
-            'api.execute.post',
-            [$this, 'itemDelete']
         );
 
         $sharedEventManager->attach(
@@ -2550,20 +2531,6 @@ SQL;
                 'attributes' => [
                     'id' => 'default_team',
                     'required' => $has_team,
-                ],
-            ]);
-            $form->get('user-information')->add([
-                'name' => 'update_default_sites',
-                'type' => 'checkbox',
-                'options' => [
-                    'label' => 'Use Teams for default sites?', // @translate
-                    'info' => 'Default sites for this user will be those in their default team, above.', // @translate
-
-                ],
-                'attributes' => [
-                    'id' => 'update_default_sites',
-                    'value' => true,
-
                 ],
             ]);
             //            this needs to be in here so that the form will push the jQuery created team roles into the request object

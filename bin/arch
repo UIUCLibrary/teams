@@ -14,8 +14,10 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 allowlist="$root/.arch-allowlist"
 pattern="EntityManager|getEntityManager\(|getRepository\("
 
+# Sanctioned users: the API adapters, and CoreProjectionSync, the single
+# writer of team-derived core tables (ADR-016).
 current="$(cd "$root" && { grep -rcE "$pattern" Module.php src --include='*.php' || true; } \
-    | grep -v ':0$' | grep -v '^src/Api/Adapter/' | sort)"
+    | grep -v ':0$' | grep -v '^src/Api/Adapter/' | grep -vE '^src/Service/CoreProjectionSync(Factory)?\.php:' | sort)"
 
 if [[ "${1:-}" == "--update" ]]; then
     {

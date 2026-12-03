@@ -73,7 +73,7 @@ class ConfigForm extends Form
             'name' => 'teams_sync_site_permissions',
             'type' => 'submit',
             'attributes' => [
-                'value' => 'Sync Site Permissions', // @translate
+                'value' => 'Rebuild item sites, site permissions and default sites from teams', // @translate
                 'id' => 'teams_sync_site_permissions',
             ],
         ]);

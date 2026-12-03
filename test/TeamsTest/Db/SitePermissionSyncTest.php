@@ -2,7 +2,7 @@
 namespace TeamsTest\Db;
 
 use Doctrine\DBAL\Connection;
-use Teams\Service\SitePermissionManager;
+use Teams\Service\CoreProjectionSync;
 use TeamsTest\DbTestCase;
 use TeamsTest\TeamRolePermissions;
 
@@ -12,7 +12,7 @@ use TeamsTest\TeamRolePermissions;
 class SitePermissionSyncTest extends DbTestCase
 {
     /**
-     * SitePermissionManager::syncAllSitePermissions() gives every team member
+     * CoreProjectionSync::rebuild() gives every team member
      * exactly one site_permission row on each of their team's sites, and none
      * on other teams' sites. A team role with can_add_site_pages grants the
      * site 'admin' role; any other team role grants 'viewer'.
@@ -54,7 +54,7 @@ class SitePermissionSyncTest extends DbTestCase
         );
         $this->clearEntityManager();
 
-        $this->getServiceLocator()->get(SitePermissionManager::class)->syncAllSitePermissions();
+        $this->getServiceLocator()->get(CoreProjectionSync::class)->rebuild();
 
         $actual = [];
         foreach ($siteIds as $siteId) {
