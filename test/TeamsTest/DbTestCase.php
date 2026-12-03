@@ -9,6 +9,7 @@ use Laminas\Uri\Http;
 use Omeka\Authentication\Storage\DoctrineWrapper;
 use Omeka\Entity\User;
 use Omeka\Mvc\Application as OmekaApplication;
+use Omeka\Settings\AbstractSettings;
 use Omeka\Test\DbTestCase as OmekaDbTestCase;
 use Omeka\Test\TestCase;
 
@@ -45,6 +46,7 @@ abstract class DbTestCase extends TestCase
         if ($connection->isTransactionActive()) {
             $connection->rollBack();
         }
+        $this->resetSettingsCaches();
         if ($entityManager->isOpen()) {
             $entityManager->clear();
         } else {
@@ -58,6 +60,23 @@ abstract class DbTestCase extends TestCase
     protected function getServiceLocator(): ServiceLocatorInterface
     {
         return self::getApplication()->getServiceManager();
+    }
+
+    /**
+     * Discards the in-memory caches of Omeka's settings services.
+     *
+     * Settings are cached on first read and the application is shared
+     * between tests, so a value set in one test would outlive the rollback
+     * of its transaction. An emptied cache is reloaded from the database on
+     * next use.
+     */
+    private function resetSettingsCaches(): void
+    {
+        $cache = new \ReflectionProperty(AbstractSettings::class, 'cache');
+        $cache->setAccessible(true);
+        foreach (['Omeka\Settings', 'Omeka\Settings\User', 'Omeka\Settings\Site'] as $name) {
+            $cache->setValue($this->getServiceLocator()->get($name), null);
+        }
     }
 
     /**

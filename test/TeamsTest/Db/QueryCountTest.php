@@ -42,6 +42,8 @@ class QueryCountTest extends DbTestCase
      */
     private function countQueries(callable $operation): int
     {
+        // A real request has already loaded the settings while bootstrapping.
+        $this->getServiceLocator()->get('Omeka\Settings')->get('teams_filter_bypass_roles');
         $configuration = $this->connection()->getConfiguration();
         $previous = $configuration->getSQLLogger();
         $logger = new DebugStack();
