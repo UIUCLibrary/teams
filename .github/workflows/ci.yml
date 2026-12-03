@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - develop
+      - main
+      - master
+      - 'refactor/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Omeka ${{ matrix.omeka }} / PHP ${{ matrix.php }}${{ matrix.experimental && ' (best effort)' || '' }}
+    runs-on: ubuntu-24.04
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { omeka: v4.2.1, php: '8.1', experimental: false }
+          - { omeka: v4.2.1, php: '8.3', experimental: false }
+          - { omeka: v4.1.1, php: '8.1', experimental: true }
+    env:
+      OMEKA_VERSION: ${{ matrix.omeka }}
+      PHP_VERSION: ${{ matrix.php }}
+      COMPOSE_PROJECT_NAME: teams-ci
+    steps:
+      - uses: actions/checkout@v4
+
+      # The container runs as www-data, which does not own the checkout.
+      - name: Make the build output directory writable by the container
+        run: mkdir -p build && chmod 777 build
+
+      - name: Start Omeka S stack and install Teams
+        run: bin/up
+
+      - name: Lint
+        run: bin/lint
+
+      - name: Coding standards
+        run: bin/cs
+
+      - name: Static analysis
+        run: bin/stan
+
+      - name: Tests
+        run: bin/test --log-junit modules/Teams/build/junit.xml
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-omeka-${{ matrix.omeka }}-php-${{ matrix.php }}
+          path: build/junit.xml
+          if-no-files-found: ignore
+
+      - name: Tear down stack
+        if: always()
+        run: bin/down

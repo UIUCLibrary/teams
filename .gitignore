@@ -35,3 +35,7 @@ Thumbs.db
 *.tar
 *.zip
 
+
+# Test and tool output #
+########################
+/build/
