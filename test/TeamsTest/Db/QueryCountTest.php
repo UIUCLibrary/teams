@@ -12,7 +12,10 @@ use TeamsTest\TeamRolePermissions;
  * Query counts are deterministic for a given fixture, so they make a stable,
  * CI-enforced guard against N+1 regressions. Each ceiling is the count
  * measured when it was introduced; lower it when an optimisation lands, and
- * raise it only with a justification in the commit message.
+ * raise it only with a justification in the commit message. Ceilings are
+ * calibrated to the supported Omeka S version; other versions may differ.
+ *
+ * @group query-count
  */
 class QueryCountTest extends DbTestCase
 {

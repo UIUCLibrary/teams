@@ -56,8 +56,9 @@ jobs:
         if: ${{ !matrix.experimental }}
         run: bin/stan
 
+      # Query-count ceilings are calibrated to the supported Omeka version.
       - name: Tests
-        run: bin/test --log-junit modules/Teams/build/junit.xml
+        run: bin/test --log-junit modules/Teams/build/junit.xml ${{ matrix.experimental && '--exclude-group query-count' || '' }}
 
       - name: Upload test results
         if: always()
