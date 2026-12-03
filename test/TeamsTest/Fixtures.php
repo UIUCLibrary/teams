@@ -82,15 +82,20 @@ trait Fixtures
      * Authenticates as the given user for subsequent API calls and ACL checks.
      *
      * The identity is stored by id and reloaded from the current entity
-     * manager, so it stays valid after clearEntityManager().
+     * manager, so it stays valid after clearEntityManager(). User settings
+     * are bound to the same user, as for a logged-in request.
      *
      * @param User|int $user
      */
     protected function login($user): void
     {
+        $userId = $user instanceof User ? $user->getId() : $user;
         $storage = $this->getServiceLocator()->get('Omeka\AuthenticationService')->getStorage();
         $storage->clear();
-        $storage->getStorage()->write($user instanceof User ? $user->getId() : $user);
+        $storage->getStorage()->write($userId);
+        // Omeka binds user settings to the identity while bootstrapping a
+        // request (Omeka\Mvc\MvcListeners::bootstrapLocale), before tests log in.
+        $this->getServiceLocator()->get('Omeka\Settings\User')->setTargetId($userId);
     }
 
     /**
