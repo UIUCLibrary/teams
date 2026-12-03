@@ -48,7 +48,12 @@ Omeka S Module (PHP-based)
 │   ├── teams/              # Team-specific views
 │   └── common/             # Shared templates
 ├── asset/                  # CSS, JavaScript, images
-└── data/                   # SQL migrations and data files
+├── data/                   # SQL migrations and data files
+├── test/                   # PHPUnit suite (TeamsTest namespace)
+│   ├── bootstrap.php       # Reinstalls Omeka + Teams in omeka_test each run
+│   └── TeamsTest/          # Unit/, Db/, Http/ suites + base classes
+├── bin/                    # Docker-backed dev commands (check, test, cs, stan, lint)
+└── docker/                 # Omeka S + MySQL stack used by bin/ and CI
 ```
 
 #### Key Files
@@ -94,42 +99,60 @@ Omeka S Module (PHP-based)
 
 ## Build, Validation, and Testing
 
-### Linting — Always Run
+All PHP tooling runs inside the Docker stack in `docker/`; the host needs only
+Docker. Never install PHP tools on the host or add dev dependencies to
+`composer.json`: tests run on Omeka S's own dev toolchain (PHPUnit 9,
+laminas-test, php-cs-fixer), as upstream modules do.
 
-**Always run `php -l` on every PHP file you create or modify before committing.** This catches parse errors immediately:
-
-```bash
-php -l path/to/File.php
-# or check all files at once:
-find . -name "*.php" -print0 | xargs -0 php -l | grep -v "No syntax errors"
-```
-
-### Omeka S Coding Standards
-
-Omeka S ships a PHP_CodeSniffer ruleset. When the Omeka S codebase is present, run it against changed files:
+### The acceptance gate — always run before finishing
 
 ```bash
-vendor/bin/phpcs --standard=vendor/omeka/omeka-s/coding-standards/Omeka/ruleset.xml src/Path/To/ChangedFile.php
+bin/check     # lint + coding standards + PHPStan + full PHPUnit suite; must exit 0
 ```
 
-Even without the full Omeka environment, apply these standards manually:
-- No `addCsrf()` calls — Omeka S adds CSRF to **all** forms automatically via its `Omeka\Form\Initializer\Csrf` initializer. Never call `addCsrf()` manually.
-- Forms extend `Laminas\Form\Form` (or an Omeka subclass); the initializer handles CSRF.
-- Verify every `use` import is spelled correctly (case-sensitive on Linux) and actually resolves.
-- Remove all unused `use` statements.
+Individual steps:
 
-### Current State
-**No CI/CD pipelines or automated test suites are currently present** in this repository beyond `php -l`.
+```bash
+bin/lint                    # php -l on every module PHP file
+bin/cs                      # php-cs-fixer dry run (Omeka S core's rule set)
+bin/cs --fix                # apply coding standards
+bin/stan                    # PHPStan level 5 against PHP 8.1, with baseline
+bin/test                    # all suites; e.g. --testsuite unit|db|http, --filter Name
+bin/exec <cmd>              # run a command in the Omeka container (cwd: Omeka root)
+```
 
-### What This Means for Agents
-- **Always run `php -l`** on every changed PHP file — this is mandatory, not optional
-- **Manual validation** should also check method existence against Omeka S source (search GitHub omeka/omeka-s if needed)
-- **Future improvements**: Agents may recommend or prototype build/test infrastructure as part of code quality improvements
+Each checkout (including each git worktree) gets its own Compose project and
+database, so parallel checkouts don't collide. Every `bin/test` run wipes and
+reinstalls the `omeka_test` database.
 
-### Testing in Omeka Context
-- Module is tested by installing in an Omeka S instance
-- Functional testing requires full Omeka S environment
-- No unit tests currently exist in the repository
+### Rules for the gate
+- Never weaken the gate to make it pass: don't add entries to
+  `phpstan-baseline.neon` for new code, don't skip or delete tests, don't
+  loosen `phpunit.xml.dist` or `.php-cs-fixer.dist.php`. When you fix a
+  baselined error, regenerate with `bin/stan --generate-baseline`.
+- Support PHP 8.1: no PHP 8.2+ features (e.g. constants in traits, readonly
+  classes, DNF types).
+- No `addCsrf()` calls — Omeka S adds CSRF to all forms automatically.
+
+### Test suite layout (mirrors Omeka S core's `application/test`)
+
+| Suite | Base class | Use for |
+|---|---|---|
+| `test/TeamsTest/Unit` | `Omeka\Test\TestCase` | Pure logic with mocked collaborators (services, diffing, ACL rules) |
+| `test/TeamsTest/Db` | `TeamsTest\DbTestCase` | Real application + database: API adapters, event listeners, sync; one rolled-back transaction per test |
+| `test/TeamsTest/Http` | `TeamsTest\HttpControllerTestCase` | Full MVC dispatch: controllers, injected admin UI, ACL denials |
+
+Both DB and HTTP bases start each test logged in as the global admin and share
+the `TeamsTest\Fixtures` helpers (`createUser`, `createTeam`, `createTeamRole`,
+`addUserToTeam`, `createSite`, `login`, `clearEntityManager`, ...). Prefer
+driving behaviour through `$this->api()` (the Omeka API manager), as real
+requests do. Name tests after behaviour (`testRemovingSiteFromTeamRevokesSitePermission`).
+
+### Refactoring rule: characterise first
+Before moving or rewriting behaviour, make sure tests pin the current
+behaviour through the public API (or HTTP). A refactor must not change
+behaviour; if a characterisation test reveals a bug, record it rather than
+silently fixing it in the same change.
 
 ## Architecture and Design
 
@@ -138,6 +161,41 @@ Even without the full Omeka environment, apply these standards manually:
 - Synchronize relationships with core Omeka features where they exist (e.g., item-site relationships, user default sites)
 - Avoid hard dependencies that would cause errors when module is disabled
 - Gracefully degrade functionality
+
+### Target Architecture (refactor in progress on `refactor/v5`)
+
+The module is being refactored from a 2,700-line `Module.php` toward a
+"thin shell, service core" design. New and moved code must follow it:
+
+- **`Module.php`**: lifecycle (install/upgrade/uninstall), config form,
+  `onBootstrap` (ACL via `AclRuleManager`), and `attachListeners()`.
+  Render-only hooks (echo a partial, add a tab; at most ~5 lines, no entity
+  manager, no API calls, no branching on data) may stay inline.
+- **`src/Listener/`**: any handler that makes decisions (branches on data,
+  writes, checks permissions) lives in a listener class grouped by concern.
+  Listeners only translate the event and call services. Wire them lazily so
+  they are instantiated only when their event fires.
+- **`src/Service/`**: domain logic with constructor-injected dependencies:
+  `TeamContext`, `TeamVisibilityQuery`, `TeamMembershipService`,
+  `TeamUserService`, `TeamPermissionChecker`, `CoreProjectionSync`,
+  `AclRuleManager`.
+- **Persistence**: inside `api.hydrate.*` listeners, persist related entities
+  via the adapter's entity manager and never flush (core's write commits them
+  atomically). Everywhere else (controllers, jobs, `api.execute.post`), write
+  through `Omeka\ApiManager`. The entity manager is otherwise used only in
+  API adapters.
+- **Teams is canonical for team-derived core state** (`item_site`,
+  `site_permission`, `default_item_sites`). `CoreProjectionSync` is the single
+  writer of those core tables, triggered from the Teams API adapters, so core
+  tables are always valid if Teams is turned off.
+- **Visibility** is a workspace scope (decluttering), not a security
+  boundary; enforcement lives in `TeamVisibilityQuery`. Do not change
+  visibility semantics during the refactor.
+- **Request keys** are being normalised to `o-module-teams:*`; legacy keys
+  (`team`, `add_team`, `remove_team`, ...) stay accepted with a deprecation
+  warning for one major version.
+- **Optional integrations** (e.g. the Collecting module) are attached only if
+  that module is active.
 
 ### Key Architectural Patterns
 
@@ -191,6 +249,7 @@ The codebase contains numerous TODO markers indicating areas for improvement. **
 - `src/Entity/TeamResource.php`: Missing `getResourceName()` implementation
 
 #### General Patterns
+- PHPStan baseline (`phpstan-baseline.neon`) lists known defects, e.g. adapter batch methods missing return statements and an undefined `buildQueryMultipleValuesItself()` call in `QueryBuilderTrait`
 - Many `//TODO (refactor)` comments indicate code that works but needs structural improvement
 - Multiple `//TODO (emulate)` comments mark patterns that should be copied elsewhere
 - Look for opportunities to consolidate duplicated code
@@ -221,9 +280,7 @@ When working in this codebase, watch for and address:
 
 ### Recommend Improvements
 When working on tasks, consider recommending:
-- Introduction of automated testing
-- Code linting and style checking
-- CI/CD pipeline setup
+- Additional characterisation or regression tests
 - Documentation improvements
 - Refactoring opportunities
 
