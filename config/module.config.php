@@ -78,8 +78,9 @@ return [
         'factories' => [
             \Teams\Acl\TeamRolePermissionAssertion::class => \Teams\Service\Acl\TeamRolePermissionAssertionFactory::class,
             \Teams\Service\AclRuleManager::class => \Teams\Service\AclRuleManagerFactory::class,
-            \Teams\Service\SitePermissionManager::class => \Teams\Service\SitePermissionManagerFactory::class,
-            \Teams\Service\ItemSiteSyncManager::class => \Teams\Service\ItemSiteSyncManagerFactory::class,
+            \Teams\Service\CoreProjectionSync::class => \Teams\Service\CoreProjectionSyncFactory::class,
+            // Wraps API writes and the core-projection update in one transaction (ADR-016).
+            'Omeka\ApiManager' => \Teams\Service\ApiManagerFactory::class,
         ],
     ],
     'form_elements' => [

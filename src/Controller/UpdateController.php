@@ -5,7 +5,7 @@ use Doctrine\ORM\EntityManager;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
 use Teams\Form\TeamForm;
-use Teams\Service\SitePermissionManager;
+use Teams\Service\CoreProjectionSync;
 
 class UpdateController extends AbstractActionController
 {
@@ -14,19 +14,16 @@ class UpdateController extends AbstractActionController
      */
     protected $entityManager;
 
-    /**
-     * @var SitePermissionManager
-     */
-    protected SitePermissionManager $sitePermissionManager;
+    protected CoreProjectionSync $projection;
 
     /**
      * @param EntityManager $entityManager
-     * @param SitePermissionManager $sitePermissionManager
+     * @param CoreProjectionSync $projection
      */
-    public function __construct(EntityManager $entityManager, SitePermissionManager $sitePermissionManager)
+    public function __construct(EntityManager $entityManager, CoreProjectionSync $projection)
     {
         $this->entityManager = $entityManager;
-        $this->sitePermissionManager = $sitePermissionManager;
+        $this->projection = $projection;
     }
 
     public function teamUpdateAction()
@@ -122,7 +119,8 @@ class UpdateController extends AbstractActionController
             if ($new_current) {
                 $new_current->setCurrent(true);
                 $em->flush();
-                $this->sitePermissionManager->updateUserDefaultSites($user_id);
+                // Written outside the API, so apply the default-sites change now.
+                $this->projection->flushPending();
             } else {
                 $this->messenger()->addError("Team not found");
             }

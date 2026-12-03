@@ -14,8 +14,6 @@ use Omeka\Api\Request;
 use Omeka\Entity\EntityInterface;
 use Omeka\Stdlib\ErrorStore;
 use Omeka\Stdlib\Message;
-use Teams\Service\ItemSiteSyncManager;
-use Teams\Service\SitePermissionManager;
 
 class TeamAdapter extends AbstractEntityAdapter
 {
@@ -170,9 +168,6 @@ class TeamAdapter extends AbstractEntityAdapter
                     $existingByResourceId[$tr->getResource()->getId()] = $tr;
                 }
 
-                // Collect team sites once if syncSites is needed.
-                $teamSiteEntities = $em->getRepository(TeamSite::class)->findBy(['team' => $teamId]);
-
                 // Remove item sets no longer in submitted list.
                 foreach ($existingItemSetIds as $existingId) {
                     if (!in_array($existingId, $submittedItemSetIds)) {
@@ -192,13 +187,10 @@ class TeamAdapter extends AbstractEntityAdapter
                                     $childTeamResource = $em->getRepository(TeamResource::class)
                                         ->findOneBy(['team' => $teamId, 'resource' => $childResource->getId()]);
                                     if ($childTeamResource) {
-                                        $this->removeSiteAssociations($childResource, $teamSiteEntities);
                                         $em->remove($childTeamResource);
                                     }
                                 }
                             }
-                            // Sync site associations.
-                            $this->removeSiteAssociations($resourceEntity, $teamSiteEntities);
                             $em->remove($existingByResourceId[$existingId]);
                         }
                     }
@@ -212,8 +204,6 @@ class TeamAdapter extends AbstractEntityAdapter
                             continue;
                         }
                         $em->persist(new TeamResource($entity, $resourceEntity));
-                        // Sync site associations.
-                        $this->addSiteAssociations($resourceEntity, $teamSiteEntities);
                         // Recursively add child resources when requested.
                         if ($recursive && $resourceEntity->getResourceName() === 'item_sets') {
                             $childResources = $em->getRepository('Omeka\Entity\Resource')
@@ -229,7 +219,6 @@ class TeamAdapter extends AbstractEntityAdapter
                                     ->findOneBy(['team' => $teamId, 'resource' => $childResource->getId()]);
                                 if (!$alreadyExists) {
                                     $em->persist(new TeamResource($entity, $childResource));
-                                    $this->addSiteAssociations($childResource, $teamSiteEntities);
                                 }
                             }
                         }
@@ -409,104 +398,7 @@ class TeamAdapter extends AbstractEntityAdapter
 
     public function update(Request $request)
     {
-        $teamId = $request->getId();
-        $em = $this->getEntityManager();
-
-        // Snapshot pre-update state so we can compute targeted sync diffs.
-        // Queried directly from the repositories rather than through the
-        // Team entity's o:team_users/o:team_sites collections: hydrate()
-        // below persists and removes TeamUser/TeamSite entities directly via
-        // the EntityManager (not via those inverse-side collections), so an
-        // already-loaded collection on $team would never reflect the change,
-        // making an "after" diff computed from it always empty. Repository
-        // queries always hit the database, so they see the true state both
-        // before and after hydration.
-        $beforeUserRoles = $this->getTeamUserRolesByUserId($teamId);
-        $beforeSiteIds = $this->getTeamSiteIds($teamId);
-
-        $response = parent::update($request);
-
-        // Sync site permissions based on the user and site diffs.
-        $sitePermissionManager = $this->getServiceLocator()->get(SitePermissionManager::class);
-
-        $afterUserRoles = $this->getTeamUserRolesByUserId($teamId);
-
-        $addedUserIds = array_diff_key($afterUserRoles, $beforeUserRoles);
-        $removedUserIds = array_diff_key($beforeUserRoles, $afterUserRoles);
-        $keptUserIds = array_intersect_key($beforeUserRoles, $afterUserRoles);
-
-        foreach (array_keys($addedUserIds) as $userId) {
-            $sitePermissionManager->syncSitePermissionsForUser($userId, $teamId, false);
-        }
-        foreach (array_keys($removedUserIds) as $userId) {
-            $sitePermissionManager->removeSitePermissionsForUser($userId, $teamId, null, false);
-        }
-        foreach (array_keys($keptUserIds) as $userId) {
-            if ($beforeUserRoles[$userId] !== $afterUserRoles[$userId]) {
-                $sitePermissionManager->syncSitePermissionsForUser($userId, $teamId, false);
-            }
-        }
-
-        $afterSiteIds = $this->getTeamSiteIds($teamId);
-        $addedSiteIds = array_diff($afterSiteIds, $beforeSiteIds);
-        $removedSiteIds = array_diff($beforeSiteIds, $afterSiteIds);
-
-        foreach ($addedSiteIds as $siteId) {
-            $sitePermissionManager->syncSitePermissionsForTeamOnSiteAdded($teamId, $siteId, false);
-        }
-        foreach ($removedSiteIds as $siteId) {
-            $sitePermissionManager->removeSitePermissionsForTeamOnSiteRemoved($teamId, $siteId, false);
-        }
-
-        // Sync item-site membership: whenever the team's site set changes,
-        // every item belonging to the team must gain or lose membership on
-        // the affected site(s) accordingly. Recomputed once for the whole
-        // team rather than once per site, since it's a full recompute of
-        // each item's site membership based on the team's current sites.
-        if ($addedSiteIds || $removedSiteIds) {
-            $this->getServiceLocator()->get(ItemSiteSyncManager::class)
-                ->syncItemSitesForTeam($teamId, false);
-        }
-
-        if ($addedUserIds || $removedUserIds || $keptUserIds || $addedSiteIds || $removedSiteIds) {
-            $em->flush();
-        }
-
-        return $response;
-    }
-
-    /**
-     * Gets a team's current team-role ID for each of its users, freshly
-     * queried from the database.
-     *
-     * @param int $teamId
-     * @return array Team-role ID keyed by user ID.
-     */
-    private function getTeamUserRolesByUserId(int $teamId): array
-    {
-        $roles = [];
-        $teamUsers = $this->getEntityManager()
-            ->getRepository(TeamUser::class)
-            ->findBy(['team' => $teamId]);
-        foreach ($teamUsers as $teamUser) {
-            $roles[$teamUser->getUser()->getId()] = $teamUser->getRole()->getId();
-        }
-        return $roles;
-    }
-
-    /**
-     * Gets the IDs of the sites currently associated with a team, freshly
-     * queried from the database.
-     *
-     * @param int $teamId
-     * @return int[]
-     */
-    private function getTeamSiteIds(int $teamId): array
-    {
-        $teamSites = $this->getEntityManager()
-            ->getRepository(TeamSite::class)
-            ->findBy(['team' => $teamId]);
-        return array_map(fn (TeamSite $ts) => $ts->getSite()->getId(), $teamSites);
+        return parent::update($request);
     }
 
     public function batchUpdate(Request $request)
@@ -517,53 +409,5 @@ class TeamAdapter extends AbstractEntityAdapter
     public function batchDelete(Request $request)
     {
         AbstractAdapter::batchDelete($request);
-    }
-
-    /**
-     * Adds team-site site memberships to a resource entity.
-     *
-     * Called when an item set or child item is added to a team so that the
-     * resource is also associated with every site the team belongs to.
-     *
-     * @param \Omeka\Entity\Resource $resource
-     * @param TeamSite[] $teamSites
-     */
-    private function addSiteAssociations($resource, array $teamSites): void
-    {
-        if (!method_exists($resource, 'getSites') || empty($teamSites)) {
-            return;
-        }
-        $itemSites = $resource->getSites();
-        $em = $this->getEntityManager();
-        foreach ($teamSites as $teamSite) {
-            $siteEntity = $em->find('Omeka\Entity\Site', $teamSite->getSite()->getId());
-            if ($siteEntity && !$itemSites->contains($siteEntity)) {
-                $itemSites->add($siteEntity);
-            }
-        }
-    }
-
-    /**
-     * Removes team-site memberships from a resource entity.
-     *
-     * Called when an item set or child item is removed from a team so that
-     * the resource is disassociated from the team's sites.
-     *
-     * @param \Omeka\Entity\Resource $resource
-     * @param TeamSite[] $teamSites
-     */
-    private function removeSiteAssociations($resource, array $teamSites): void
-    {
-        if (!method_exists($resource, 'getSites') || empty($teamSites)) {
-            return;
-        }
-        $itemSites = $resource->getSites();
-        $em = $this->getEntityManager();
-        foreach ($teamSites as $teamSite) {
-            $siteEntity = $em->find('Omeka\Entity\Site', $teamSite->getSite()->getId());
-            if ($siteEntity) {
-                $itemSites->removeElement($siteEntity);
-            }
-        }
     }
 }
