@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Architecture checks that are cheaper to enforce than to review.
+#
+# Entity manager use outside the API adapters (src/Api/Adapter) is being
+# removed (see .github/copilot-instructions.md, "Persistence"). Existing uses
+# are recorded per file in .arch-allowlist; this fails if any file gains
+# uses or a new file starts using it. When you remove uses, run
+# `bin/arch --update` to shrink the allow-list.
+#
+#   bin/arch            check
+#   bin/arch --update   rewrite .arch-allowlist from the current code
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+allowlist="$root/.arch-allowlist"
+pattern="EntityManager|getEntityManager\(|getRepository\("
+
+current="$(cd "$root" && { grep -rcE "$pattern" Module.php src --include='*.php' || true; } \
+    | grep -v ':0$' | grep -v '^src/Api/Adapter/' | sort)"
+
+if [[ "${1:-}" == "--update" ]]; then
+    {
+        echo "# Entity manager uses per file outside src/Api/Adapter (bin/arch)."
+        echo "# This list must only shrink; regenerate with bin/arch --update."
+        echo "$current"
+    } > "$allowlist"
+    echo "Updated .arch-allowlist ($(echo "$current" | grep -c . || true) files)."
+    exit 0
+fi
+
+# Compare with awk: macOS ships bash 3.2, which has no associative arrays.
+report="$(awk -F: '
+    FNR == NR { if ($0 !~ /^#/ && NF == 2) allowed[$1] = $2; next }
+    NF == 2 {
+        seen[$1] = 1
+        limit = ($1 in allowed) ? allowed[$1] : 0
+        if ($2 + 0 > limit + 0) {
+            printf "FAIL: %s uses the entity manager %d times (allowed: %d). Go through Omeka\\ApiManager or a service instead.\n", $1, $2, limit
+            failed = 1
+        } else if ($2 + 0 < limit + 0) {
+            shrunk = 1
+        }
+    }
+    END {
+        for (f in allowed) if (!(f in seen)) shrunk = 1
+        if (failed) exit 1
+        if (shrunk) print "SHRUNK"
+    }
+' "$allowlist" - <<< "$current")" || { echo "$report"; exit 1; }
+
+echo "Architecture checks passed."
+if [[ "$report" == *SHRUNK* ]]; then
+    echo "Entity manager use went down: run bin/arch --update to shrink .arch-allowlist."
+fi

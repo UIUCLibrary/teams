@@ -49,6 +49,9 @@ jobs:
       - name: Lint
         run: bin/lint
 
+      - name: Architecture rules
+        run: bin/arch
+
       # Standards and static analysis are checked on the supported Omeka
       # version only; older Omeka releases ship older php-cs-fixer rules.
       - name: Coding standards

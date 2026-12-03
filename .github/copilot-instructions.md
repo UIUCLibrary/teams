@@ -107,13 +107,15 @@ laminas-test, php-cs-fixer), as upstream modules do.
 ### The acceptance gate — always run before finishing
 
 ```bash
-bin/check     # lint + coding standards + PHPStan + full PHPUnit suite; must exit 0
+bin/check     # lint + architecture rules + coding standards + PHPStan + full PHPUnit suite; must exit 0
 ```
 
 Individual steps:
 
 ```bash
 bin/lint                    # php -l on every module PHP file
+bin/arch                    # no new entity-manager use outside src/Api/Adapter (allow-list: .arch-allowlist)
+bin/coverage --diff <base>  # coverage report, plus coverage of the lines changed since <base>
 bin/cs                      # php-cs-fixer dry run (Omeka S core's rule set)
 bin/cs --fix                # apply coding standards
 bin/stan                    # PHPStan level 5 against PHP 8.1, with baseline
@@ -127,7 +129,7 @@ reinstalls the `omeka_test` database.
 
 ### Rules for the gate
 - Never weaken the gate to make it pass: don't add entries to
-  `phpstan-baseline.neon` for new code, don't skip or delete tests, don't
+  `phpstan-baseline.neon` or `.arch-allowlist` for new code, don't skip or delete tests, don't
   loosen `phpunit.xml.dist` or `.php-cs-fixer.dist.php`. When you fix a
   baselined error, regenerate with `bin/stan --generate-baseline`.
 - Support PHP 8.1: no PHP 8.2+ features (e.g. constants in traits, readonly

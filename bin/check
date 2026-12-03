@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# The single acceptance gate: lint, coding standards, static analysis, tests.
+# The single acceptance gate: lint, architecture rules, coding standards,
+# static analysis, tests.
 # Exits non-zero on the first failing step.
 source "$(dirname "$0")/_common.sh"
 bin="$(dirname "$0")"
 ensure_up
 echo "== lint ==";  "$bin/lint"
+echo "== arch ==";  "$bin/arch"
 echo "== cs ==";    "$bin/cs"
 echo "== stan ==";  "$bin/stan"
 echo "== test ==";  "$bin/test"
