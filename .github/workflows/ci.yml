@@ -46,10 +46,14 @@ jobs:
       - name: Lint
         run: bin/lint
 
+      # Standards and static analysis are checked on the supported Omeka
+      # version only; older Omeka releases ship older php-cs-fixer rules.
       - name: Coding standards
+        if: ${{ !matrix.experimental }}
         run: bin/cs
 
       - name: Static analysis
+        if: ${{ !matrix.experimental }}
         run: bin/stan
 
       - name: Tests
