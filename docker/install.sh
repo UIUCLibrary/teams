@@ -65,7 +65,7 @@ host     = "${OMEKA_DB_HOST}"
 port     = "${OMEKA_DB_PORT}"
 EOF_DB
 
-php -d xdebug.mode=off <<'PHP'
+php -d xdebug.mode=off -d display_errors=stderr -d error_reporting=-1 <<'PHP'
 <?php
 declare(strict_types=1);
 
@@ -80,11 +80,11 @@ $attempts = 60;
 while ($attempts-- > 0) {
     try {
         new PDO($dsn, $user, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-        fwrite(STDOUT, "MySQL is ready.\n");
+        echo "MySQL is ready.\n";
         exit(0);
     } catch (Throwable $e) {
         if ($attempts === 0) {
-            fwrite(STDERR, "Timed out waiting for MySQL: {$e->getMessage()}\n");
+            file_put_contents('php://stderr', "Timed out waiting for MySQL: {$e->getMessage()}\n");
             exit(1);
         }
         sleep(2);
@@ -92,7 +92,7 @@ while ($attempts-- > 0) {
 }
 PHP
 
-php -d xdebug.mode=off <<'PHP'
+php -d xdebug.mode=off -d display_errors=stderr -d error_reporting=-1 <<'PHP'
 <?php
 declare(strict_types=1);
 
@@ -107,7 +107,7 @@ $services->get('Router')->setRequestUri(new Http(getenv('OMEKA_SERVER_URL') ?: '
 
 $status = $services->get('Omeka\Status');
 if ($status->isInstalled()) {
-    fwrite(STDOUT, "Omeka S is already installed.\n");
+    echo "Omeka S is already installed.\n";
     exit(0);
 }
 
@@ -128,15 +128,15 @@ $installer->registerVars('Omeka\\Installation\\Task\\AddDefaultSettingsTask', [
 
 if (!$installer->install()) {
     foreach ($installer->getErrors() as $error) {
-        fwrite(STDERR, (string) $error . PHP_EOL);
+        file_put_contents('php://stderr', (string) $error . PHP_EOL);
     }
     exit(1);
 }
 
-fwrite(STDOUT, "Omeka S installation complete.\n");
+echo "Omeka S installation complete.\n";
 PHP
 
-php -d xdebug.mode=off <<'PHP'
+php -d xdebug.mode=off -d display_errors=stderr -d error_reporting=-1 <<'PHP'
 <?php
 declare(strict_types=1);
 
@@ -162,7 +162,7 @@ if (!$moduleEntity) {
     if (!$teamTableExists) {
         $module = new Teams\Module();
         $module->install($services);
-        fwrite(STDOUT, "Teams module schema installed.\n");
+        echo "Teams module schema installed.\n";
     }
 
     $ini = parse_ini_file(OMEKA_PATH . '/modules/Teams/config/module.ini');
@@ -172,21 +172,21 @@ if (!$moduleEntity) {
     $moduleEntity->setIsActive(true);
     $entityManager->persist($moduleEntity);
     $entityManager->flush();
-    fwrite(STDOUT, "Teams module activated.\n");
+    echo "Teams module activated.\n";
     exit(0);
 }
 
 if (!$moduleEntity->isActive()) {
     $moduleEntity->setIsActive(true);
     $entityManager->flush();
-    fwrite(STDOUT, "Teams module re-activated.\n");
+    echo "Teams module re-activated.\n";
     exit(0);
 }
 
-fwrite(STDOUT, "Teams module is already active.\n");
+echo "Teams module is already active.\n";
 PHP
 
-php -d xdebug.mode=off <<'PHP'
+php -d xdebug.mode=off -d display_errors=stderr -d error_reporting=-1 <<'PHP'
 <?php
 declare(strict_types=1);
 
@@ -200,9 +200,9 @@ $services = $application->getServiceManager();
 $module = $services->get('Omeka\ModuleManager')->getModule('Teams');
 
 if (!$module || $module->getState() !== ModuleManager::STATE_ACTIVE) {
-    fwrite(STDERR, "Teams module is not active after installation.\n");
+    file_put_contents('php://stderr', "Teams module is not active after installation.\n");
     exit(1);
 }
 
-fwrite(STDOUT, "Verified Teams module is active.\n");
+echo "Verified Teams module is active.\n";
 PHP
