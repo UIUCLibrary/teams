@@ -25,6 +25,7 @@ use Teams\Form\Element\RoleSelect;
 use Teams\Form\Element\TeamSelect;
 use Teams\Service\ItemSiteSyncManager;
 use Teams\Service\SitePermissionManager;
+use Teams\Stdlib\TeamIds;
 use Omeka\Api\Adapter\ItemAdapter;
 use Omeka\Api\Adapter\ItemSetAdapter;
 use Omeka\Api\Adapter\MediaAdapter;
@@ -1180,7 +1181,7 @@ SQL;
                         $role_id_by_team_id[$team_id] = (int) $request->getContent()['o-module-teams:TeamRole'][$submitted_team_id];
                     endforeach;
 
-                    [$added_team_ids, $removed_team_ids] = $this->diffTeamIds($existing_team_ids, $form_team_ids);
+                    [$added_team_ids, $removed_team_ids] = TeamIds::diff($existing_team_ids, $form_team_ids);
 
                     foreach ($removed_team_ids as $team_id) {
                         $api->delete('team-user', ['team' => $team_id, 'user' => $user_id]);
@@ -1246,32 +1247,6 @@ SQL;
         return;
     }
 
-    /**
-     * Computes which team ids were added and removed on a team-selection
-     * form field, by comparing the ids a resource is currently associated
-     * with against the ids submitted in the request.
-     *
-     * Args:
-     *     existingTeamIds: Team ids the resource is currently associated
-     *         with.
-     *     formTeamIds: Team ids submitted by the form. `null` is treated as
-     *         an empty selection, since a resource is not required to be
-     *         associated with any team and unchecking every option in a
-     *         multi-select submits no value at all.
-     *
-     * Returns:
-     *     array{0: array, 1: array} A [addedTeamIds, removedTeamIds] tuple.
-     */
-    private function diffTeamIds(array $existingTeamIds, ?array $formTeamIds): array
-    {
-        $formTeamIds ??= [];
-
-        return [
-            array_diff($formTeamIds, $existingTeamIds),
-            array_diff($existingTeamIds, $formTeamIds),
-        ];
-    }
-
     public function assetUpdate(Event $event)
     {
         $em = $this->getServiceLocator()->get('Omeka\EntityManager');
@@ -1292,7 +1267,7 @@ SQL;
                 return $team_assets->getTeam()->getId();
             }, $team_assets);
 
-            [$added_teams, $removed_teams] = $this->diffTeamIds($existing_teams, $form_teams);
+            [$added_teams, $removed_teams] = TeamIds::diff($existing_teams, $form_teams);
 
             foreach ($team_assets as $team_asset):
                 if (in_array($team_asset->getTeam()->getId(), $removed_teams)) {
@@ -1349,7 +1324,7 @@ SQL;
                 // $form_teams is null when the "Teams" field on the site
                 // form is submitted with no teams selected (removing a site
                 // from all of its teams is a valid, non-required operation).
-                [$added_teams, $removed_teams] = $this->diffTeamIds($existing_teams, $form_teams);
+                [$added_teams, $removed_teams] = TeamIds::diff($existing_teams, $form_teams);
 
                 // Delete removed team-site associations through the adapter,
                 // which syncs site-permission cleanup and item-site
@@ -1514,7 +1489,7 @@ SQL;
                 return $team_resource_template->getTeam()->getId();
             }, $team_resource_templates);
 
-            [$added_teams, $removed_teams] = $this->diffTeamIds($existing_teams, $form_teams);
+            [$added_teams, $removed_teams] = TeamIds::diff($existing_teams, $form_teams);
 
             foreach ($team_resource_templates as $team_resource_template):
                 if (in_array($team_resource_template->getTeam()->getId(), $removed_teams)) {
@@ -1600,25 +1575,9 @@ SQL;
         $logger = $this->getServiceLocator()->get('Omeka\Logger');
         $teamAuth = new TeamAuth($em, $logger);
         if ($operation == 'update') {
-            if (array_key_exists('remove_team', $request->getContent())) {
-                if (!is_array($request->getContent()['remove_team'])) {
-                    $remove = [$request->getContent()['remove_team']];
-                } else {
-                    $remove = $request->getContent()['remove_team'];
-                }
-            } else {
-                $remove = [];
-            }
-
-            if (array_key_exists('add_team', $request->getContent())) {
-                if (!is_array($request->getContent()['add_team'])) {
-                    $add = [$request->getContent()['add_team']];
-                } else {
-                    $add = $request->getContent()['add_team'];
-                }
-            } else {
-                $add = [];
-            }
+            $content = $request->getContent();
+            $remove = array_key_exists('remove_team', $content) ? TeamIds::fromRequestValue($content['remove_team']) : [];
+            $add = array_key_exists('add_team', $content) ? TeamIds::fromRequestValue($content['add_team']) : [];
             if (array_key_exists('remove_team', $request->getContent()) ||
                 array_key_exists('add_team', $request->getContent())) {
 
@@ -1726,10 +1685,7 @@ SQL;
             }
 
             if ($team_key) {
-                $teams = $request->getContent()[$team_key];
-                if (!is_array($teams)) {
-                    $teams = [$teams];
-                }
+                $teams = TeamIds::fromRequestValue($request->getContent()[$team_key]);
                 //add items to team
                 foreach ($teams as $team_id) {
                     $team = $em->getRepository('Teams\Entity\Team')->findOneBy(['id' => $team_id]);
