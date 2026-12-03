@@ -2,15 +2,20 @@
 namespace TeamsTest;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManager;
 use Laminas\Authentication\Storage\NonPersistent;
 use Laminas\ServiceManager\ServiceLocatorInterface;
 use Omeka\Api\Manager as ApiManager;
+use Omeka\Api\Representation\ItemRepresentation;
 use Omeka\Api\Representation\SiteRepresentation;
 use Omeka\Authentication\Storage\DoctrineWrapper;
+use Omeka\Entity\Resource;
 use Omeka\Entity\User;
 use Teams\Api\Representation\TeamRepresentation;
 use Teams\Api\Representation\TeamRoleRepresentation;
+use Teams\Entity\Team;
+use Teams\Entity\TeamResource;
 use Teams\Entity\TeamUser;
 
 /**
@@ -215,5 +220,131 @@ trait Fixtures
             'o:is_public' => false,
             'team' => $teamIds,
         ])->getContent();
+    }
+
+    /**
+     * Creates an item, optionally belonging to teams.
+     *
+     * Team membership is recorded directly as team_resource rows, without
+     * going through the Teams item-create listener or syncing the item's
+     * sites, so tests control exactly when item_site membership is synced.
+     *
+     * @param int[] $teamIds
+     * @return ItemRepresentation
+     */
+    protected function createItem(array $teamIds = []): ItemRepresentation
+    {
+        $item = $this->api()->create('items', [])->getContent();
+        $this->addResourceToTeams($item->id(), $teamIds);
+        return $item;
+    }
+
+    /**
+     * Records a resource as belonging to teams by persisting team_resource rows.
+     *
+     * @param int $resourceId
+     * @param int[] $teamIds
+     */
+    protected function addResourceToTeams(int $resourceId, array $teamIds): void
+    {
+        if (!$teamIds) {
+            return;
+        }
+        $entityManager = $this->entityManager();
+        $resource = $entityManager->find(Resource::class, $resourceId);
+        foreach ($teamIds as $teamId) {
+            $entityManager->persist(new TeamResource($entityManager->find(Team::class, $teamId), $resource));
+        }
+        $entityManager->flush();
+    }
+
+    /**
+     * Submits the team edit form: replaces a team's sites and members.
+     *
+     * The real form always sends the team's full o:team_sites and
+     * o:team_users lists, and TeamAdapter treats a missing list as empty, so
+     * callers must pass every member the team should keep. Afterwards the
+     * entity manager is cleared, so reads come from the database as they
+     * would in the next request.
+     *
+     * @param TeamRepresentation $team
+     * @param int[] $siteIds
+     * @param array<int, TeamRoleRepresentation> $memberRoles Team role by user id.
+     */
+    protected function submitTeamForm(TeamRepresentation $team, array $siteIds, array $memberRoles = []): void
+    {
+        $teamUsers = [];
+        foreach ($memberRoles as $userId => $role) {
+            $teamUsers[] = [
+                'o:user' => ['o:id' => $userId],
+                'o:team_role' => ['o:id' => $role->id()],
+            ];
+        }
+        $this->api()->update('team', $team->id(), [
+            'o:name' => $team->name(),
+            'o:description' => $team->description(),
+            'o:team_sites' => $siteIds,
+            'o:team_users' => $teamUsers,
+        ]);
+        $this->clearEntityManager();
+    }
+
+    /**
+     * Submits the site edit form with the given Teams selection.
+     *
+     * Afterwards the entity manager is cleared, so reads come from the
+     * database as they would in the next request.
+     *
+     * @param SiteRepresentation $site
+     * @param int[]|null $teamIds Null is what the form sends when no team
+     *     checkbox is checked.
+     */
+    protected function submitSiteForm(SiteRepresentation $site, ?array $teamIds): void
+    {
+        $this->api()->update('sites', $site->id(), [
+            'o:title' => $site->title(),
+            'o:slug' => $site->slug(),
+            'o:theme' => 'default',
+            'o:is_public' => false,
+            'team' => $teamIds,
+        ]);
+        $this->clearEntityManager();
+    }
+
+    /**
+     * Returns the site_permission roles the given users hold on a site.
+     *
+     * @param int[] $userIds
+     * @param int $siteId
+     * @return array<int, string> Site role keyed by user id.
+     */
+    protected function sitePermissionRoles(array $userIds, int $siteId): array
+    {
+        $rows = $this->connection()->fetchAllAssociative(
+            'SELECT user_id, role FROM site_permission WHERE user_id IN (?) AND site_id = ? ORDER BY user_id',
+            [$userIds, $siteId],
+            [Connection::PARAM_INT_ARRAY, ParameterType::INTEGER]
+        );
+        $roles = [];
+        foreach ($rows as $row) {
+            $roles[(int) $row['user_id']] = $row['role'];
+        }
+        return $roles;
+    }
+
+    /**
+     * Counts the given items' item_site memberships on a site.
+     *
+     * @param int[] $itemIds
+     * @param int $siteId
+     * @return int
+     */
+    protected function itemSiteCount(array $itemIds, int $siteId): int
+    {
+        return (int) $this->connection()->fetchOne(
+            'SELECT COUNT(*) FROM item_site WHERE item_id IN (?) AND site_id = ?',
+            [$itemIds, $siteId],
+            [Connection::PARAM_INT_ARRAY, ParameterType::INTEGER]
+        );
     }
 }
