@@ -5,7 +5,6 @@ namespace Teams\Form\Element;
 use Laminas\Form\Element\Select;
 use Omeka\Api\Manager as ApiManager;
 use Omeka\Service\Exception\InvalidArgumentException;
-use Omeka\Form\Element\AbstractGroupByOwnerSelect;
 
 abstract class AbstractGroupBySelect extends Select
 {
@@ -61,7 +60,7 @@ abstract class AbstractGroupBySelect extends Select
 
     public function getValueOptions(): array
     {
-        if ($this->getOption('group_by') == 'owner'){
+        if ($this->getOption('group_by') == 'owner') {
             return parent::getValueOptionsValues();
         } else {
             $query = $this->getOption('query');
@@ -93,12 +92,12 @@ abstract class AbstractGroupBySelect extends Select
                 }
             } elseif (is_array($this->getOption('group_by')) && array_key_exists('team', $this->getOption('group_by'))) {
                 // Group in team or out of team
-//                if (!is_int($this->getOption('group_by')['team'])){
-//                    throw new InvalidArgumentException(
-//                            'Invalid team id.',
-//                    );
-//                }
-                $team = $this->apiManager->search('team',['id'=>$this->getOption('group_by')['team']])->getContent()[0];
+                //                if (!is_int($this->getOption('group_by')['team'])){
+                //                    throw new InvalidArgumentException(
+                //                            'Invalid team id.',
+                //                    );
+                //                }
+                $team = $this->apiManager->search('team', ['id' => $this->getOption('group_by')['team']])->getContent()[0];
                 if (!$team) {
                     throw new InvalidArgumentException(
                         'Invalid team id.',
@@ -112,10 +111,10 @@ abstract class AbstractGroupBySelect extends Select
                 $groups["Added to team"]['resources'] = [];
                 $groups["Removed from team"]['label'] = sprintf('Removed from team %s', $team->name());
                 $groups["Removed from team"]['resources'] = [];
-                $teamResourceTemplates = $this->apiManager->search($this->getTeamResourceName(), ['team' => $team->id()],['returnScalar' => $this->getFK()])->getContent();
+                $teamResourceTemplates = $this->apiManager->search($this->getTeamResourceName(), ['team' => $team->id()], ['returnScalar' => $this->getFK()])->getContent();
                 foreach ($resourceReps as $resource) {
 
-                    if (in_array($resource->id(),$teamResourceTemplates)){
+                    if (in_array($resource->id(), $teamResourceTemplates)) {
                         $groups["In team {$team->name()}"]['resources'][] = $resource;
                     } else {
                         $groups["Not in team {$team->name()}"]['resources'][] = $resource;

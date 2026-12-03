@@ -5,12 +5,10 @@ use Doctrine\ORM\EntityManager;
 use Omeka\Api\Manager as ApiManager;
 use Laminas\Authentication\AuthenticationService;
 use Laminas\Form\Element\Select;
-use Laminas\ServiceManager\ServiceLocatorInterface;
 use Laminas\View\Helper\Url;
 
 class TeamSelect extends Select
 {
-
     /**
      * @var AuthenticationService
      */
@@ -39,7 +37,7 @@ class TeamSelect extends Select
         $valueOptions = [];
 
         $user_id = $this->authenticationService->getIdentity();
-        $user_role =  $this->getApiManager()->read('users',['id'=>$user_id])->getContent()->role();
+        $user_role = $this->getApiManager()->read('users', ['id' => $user_id])->getContent()->role();
 
         $em = $this->getEntityManager();
         $team_users = $em->getRepository('Teams\Entity\TeamUser')->findBy(['user' => $user_id]);
@@ -57,12 +55,12 @@ class TeamSelect extends Select
             $valueOptions[$team_id] = $team_name;
         }
 
-        if ($this->getOption('show_all') or $user_role == 'global_admin'){
+        if ($this->getOption('show_all') or $user_role == 'global_admin') {
             $otherTeamsValueOptions = [];
             $allOptions = [];
             $all_teams = $em->getRepository('Teams\Entity\Team')->findAll();
-            foreach ($all_teams as $team){
-                if (!array_key_exists($team->getId(),$valueOptions)){
+            foreach ($all_teams as $team) {
+                if (!array_key_exists($team->getId(), $valueOptions)) {
                     $team_name = $team->getName();
                     $team_id = $team->getId();
                     $otherTeamsValueOptions[$team_id] = $team_name;
@@ -80,8 +78,6 @@ class TeamSelect extends Select
         }
 
         return $valueOptions;
-
-
 
     }
 

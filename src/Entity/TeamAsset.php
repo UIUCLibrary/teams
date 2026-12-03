@@ -5,7 +5,6 @@ namespace Teams\Entity;
 use Omeka\Entity\Asset;
 
 /**
- *
  * @Entity
  * @Table(name="team_asset")
  */
@@ -27,7 +26,6 @@ class TeamAsset extends \Omeka\Entity\AbstractEntity
     protected $team;
 
     /**
-     *
      * @var Asset
      * @Id
      * @ManyToOne(
@@ -75,7 +73,6 @@ class TeamAsset extends \Omeka\Entity\AbstractEntity
         ]);
     }
 
-
     /**
      * @inheritDoc
      */
@@ -83,7 +80,7 @@ class TeamAsset extends \Omeka\Entity\AbstractEntity
     {
         return [
             'team' => $this->getTeam()->getId(),
-            'asset' => $this->getAsset()->getId()
+            'asset' => $this->getAsset()->getId(),
         ];
     }
 }

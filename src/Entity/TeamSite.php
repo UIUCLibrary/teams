@@ -1,7 +1,6 @@
 <?php
 namespace Teams\Entity;
 
-use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
@@ -11,12 +10,8 @@ use Doctrine\ORM\Mapping\Table;
 use Doctrine\ORM\Mapping\UniqueConstraint;
 use Omeka\Entity\AbstractEntity;
 use Omeka\Entity\Site;
-use Omeka\Entity\User;
-
 
 /**
- *
- *
  * @Entity
  * @Table(uniqueConstraints={@UniqueConstraint(name="active_team", columns={"is_current", "site_id"})})
  */
@@ -38,7 +33,6 @@ class TeamSite extends AbstractEntity
     protected $team;
 
     /**
-     *
      * @var Site
      * @Id
      * @ManyToOne(
@@ -57,8 +51,7 @@ class TeamSite extends AbstractEntity
      */
     protected $is_current = null;
 
-
-    public function __construct( Team $team,  Site $site)
+    public function __construct(Team $team, Site $site)
     {
         $this->team = $team;
         $this->site = $site;
@@ -84,11 +77,13 @@ class TeamSite extends AbstractEntity
         $this->team = $team;
     }
 
-    public function getCurrent(){
+    public function getCurrent()
+    {
         return $this->is_current;
     }
 
-    public function setCurrent($bool){
+    public function setCurrent($bool)
+    {
         $this->is_current = $bool;
     }
 
@@ -100,7 +95,6 @@ class TeamSite extends AbstractEntity
         ]);
     }
 
-
     /**
      * @inheritDoc
      */
@@ -108,7 +102,7 @@ class TeamSite extends AbstractEntity
     {
         return [
             'team' => $this->getTeam()->getId(),
-            'site' => $this->getSite()->getId()
+            'site' => $this->getSite()->getId(),
         ];
     }
 }

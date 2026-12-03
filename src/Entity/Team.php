@@ -6,7 +6,6 @@ use Doctrine\Common\Collections\Collection;
 use Omeka\Entity\AbstractEntity;
 
 /**
- *
  * @Entity
  * @Table(name="team")
  */
@@ -91,8 +90,6 @@ class Team extends AbstractEntity
  */
     protected $assets;
 
-
-
     /* *
      *
      * @var ArrayCollection|Site[]
@@ -133,7 +130,6 @@ class Team extends AbstractEntity
      */
     protected $team_users;
 
-
     /**
      * @var ArrayCollection|TeamSite[]
      * @OneToMany(
@@ -143,7 +139,6 @@ class Team extends AbstractEntity
      * )
      */
     protected $team_sites;
-
 
     /**
      * @var ArrayCollection|TeamAsset[]
@@ -280,7 +275,6 @@ class Team extends AbstractEntity
         return $this->team_users;
     }
 
-
     public function getResources()
     {
         return $this->resources;
@@ -315,6 +309,5 @@ class Team extends AbstractEntity
     {
         return $this->team_assets;
     }
-
 
 }

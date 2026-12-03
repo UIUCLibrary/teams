@@ -205,7 +205,6 @@ class TeamForm extends Form
         $inputFilter->add(['name' => 'save_search', 'allow_empty' => true]);
         $inputFilter->add(['name' => 'team_sites', 'allow_empty' => true, 'required' => false]);
 
-
         parent::init();
     }
 

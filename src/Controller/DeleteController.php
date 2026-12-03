@@ -24,14 +24,14 @@ class DeleteController extends AbstractActionController
     {
         //is there an id?
         $id = $this->params()->fromRoute('id');
-        if (! $id) {
+        if (!$id) {
             $this->messenger()->addError("No team id found");
             return $this->redirect()->toRoute('admin/teams');
         }
 
         //does a team have that id
         try {
-            $team = $this->api()->searchOne('team', ['id'=>$id]);
+            $team = $this->api()->searchOne('team', ['id' => $id]);
         } catch (InvalidArgumentException $exception) {
             $this->messenger()->addError("Invalid team id");
             return $this->redirect()->toRoute('admin/teams');
@@ -39,20 +39,19 @@ class DeleteController extends AbstractActionController
 
         //is it a post request?
         $request = $this->getRequest();
-        if (! $request->isPost()) {
-            return new ViewModel(['team'=>$team]);
+        if (!$request->isPost()) {
+            return new ViewModel(['team' => $team]);
         }
 
-        if (! $this->teamAuth()->teamAuthorized($this->identity(), 'delete', 'team')){
+        if (!$this->teamAuth()->teamAuthorized($this->identity(), 'delete', 'team')) {
             $this->messenger()->addError("You aren't authorized to delete teams");
             return $this->redirect()->toRoute('admin/teams');
         }
 
         if ($request->getPost('confirm') == 'Delete') {
-            $this->api()->delete('team', ['id'=>$id]);
+            $this->api()->delete('team', ['id' => $id]);
             return $this->redirect()->toRoute('admin/teams');
         }
-
 
         return $this->redirect()->toRoute('admin/teams');
     }
@@ -72,10 +71,10 @@ class DeleteController extends AbstractActionController
             ]
         );
 
-        if (! $request->isPost()) {
+        if (!$request->isPost()) {
             return $view;
         }
-        if (! $this->teamAuth($user, 'delete', 'role')){
+        if (!$this->teamAuth($user, 'delete', 'role')) {
             $this->messenger()->addError('You are not authorized to delete roles');
             return $view;
         }

@@ -1,21 +1,12 @@
 <?php
 namespace Teams\Api\Adapter;
 
-use Doctrine\ORM\QueryBuilder;
 use Omeka\Api\Adapter\AbstractAdapter;
 use Teams\Api\Representation\TeamRoleRepresentation;
-use Teams\Entity\Team;
 use Teams\Entity\TeamRole;
-use Teams\Entity\TeamUser;
-use Teams\Entity\TeamResource;
 use Omeka\Api\Adapter\AbstractEntityAdapter;
 use Omeka\Api\Request;
 use Omeka\Entity\EntityInterface;
-use Omeka\Entity\Item;
-use Omeka\Entity\ItemSet;
-use Omeka\Entity\Media;
-use Omeka\Entity\Resource;
-use Omeka\Entity\User;
 use Omeka\Stdlib\ErrorStore;
 use Omeka\Stdlib\Message;
 
@@ -30,7 +21,6 @@ class TeamRoleAdapter extends AbstractEntityAdapter
         'comment' => 'comment',
 
     ];
-
 
     public function getResourceName()
     {
@@ -121,7 +111,6 @@ class TeamRoleAdapter extends AbstractEntityAdapter
             }
         }
 
-
         if ($this->shouldHydrate($request, 'can_add_site_pages')) {
             $value = $request->getValue('can_add_site_pages');
             if (!is_null($value)) {
@@ -150,7 +139,7 @@ class TeamRoleAdapter extends AbstractEntityAdapter
         $string = preg_replace('/[\)\}]/', ']', $string);
         $string = preg_replace('/[[:cntrl:]\/\\\?<>\*\%\|\"`\&\;#+\^\$\s]/', ' ', $string);
         //don't allow double apostrophe
-        $string = str_replace("''","",$string);
+        $string = str_replace("''", "", $string);
         return trim(preg_replace('/\s+/', ' ', $string));
     }
 

@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teams\Controller;
 
 use Doctrine\ORM\EntityManager;
@@ -12,8 +11,6 @@ use Laminas\View\Model\ViewModel;
 
 class TrashController extends AbstractActionController
 {
-
-
     /**
      * @var EntityManager
      */
@@ -47,7 +44,7 @@ class TrashController extends AbstractActionController
                 if ($this->getRequest()->getPost('submit') == 'Delete Selected') {
                     foreach ($this->getRequest()->getPost('resource_ids') as $id):
                         $id = (int) $id;
-                    $this->api()->delete('items', ['id' =>$id]);
+                        $this->api()->delete('items', ['id' => $id]);
                     endforeach;
                 } elseif ($this->getRequest()->getPost('submit') == 'Delete All') {
                     $qb1 = $this->entityManager->createQueryBuilder();
@@ -76,7 +73,7 @@ class TrashController extends AbstractActionController
         $response = $this->api()->search('items', $params);
         $this->paginator($response->getTotalResults());
 
-        $orphans =  $response->getContent();
+        $orphans = $response->getContent();
         $returnQuery = $this->params()->fromQuery();
         unset($returnQuery['page']);
 
@@ -87,7 +84,7 @@ class TrashController extends AbstractActionController
 
         $formDeleteAll = $this->getForm(DeleteAllForm::class);
         $formDeleteAll->setAttribute('action', $this->url()->fromRoute(null, ['action' => 'batch-delete-all'], true));
-        $formDeleteAll->setButtonLabel('Delete All'); 
+        $formDeleteAll->setButtonLabel('Delete All');
         $formDeleteAll->setAttribute('id', 'confirm-delete-all');
         $formDeleteAll->get('submit')->setAttribute('disabled', true);
 

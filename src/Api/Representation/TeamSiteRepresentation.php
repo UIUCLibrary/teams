@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teams\Api\Representation;
 
 use Omeka\Api\Representation\AbstractEntityRepresentation;

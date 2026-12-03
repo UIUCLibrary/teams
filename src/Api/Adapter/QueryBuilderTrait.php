@@ -8,8 +8,7 @@ use Doctrine\ORM\QueryBuilder;
  */
 trait QueryBuilderTrait
 {
-
-// on delete Call to undefined method Teams\Api\Adapter\TeamAdapter::buildQueryOneValue()
+    // on delete Call to undefined method Teams\Api\Adapter\TeamAdapter::buildQueryOneValue()
     /**
      * Helper to search one value.
      *
@@ -31,8 +30,7 @@ trait QueryBuilderTrait
         }
     }
 
-
-// on details Call to undefined method Teams\Api\Adapter\TeamAdapter::buildQueryValuesItself()
+    // on details Call to undefined method Teams\Api\Adapter\TeamAdapter::buildQueryValuesItself()
     /**
      * Helper to search one or multiple values on the same entity.
      *

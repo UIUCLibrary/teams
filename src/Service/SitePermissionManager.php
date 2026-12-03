@@ -191,7 +191,7 @@ class SitePermissionManager
                 'bypass_team_filter' => true,
             ])->getContent();
             $sites = array_filter(array_map(
-                fn($rep) => $em->find('Omeka\Entity\Site', $rep->resource()),
+                fn ($rep) => $em->find('Omeka\Entity\Site', $rep->resource()),
                 $teamSiteReps
             ));
         }
@@ -291,7 +291,7 @@ class SitePermissionManager
             'bypass_team_filter' => true,
         ])->getContent();
 
-        $siteIds = array_map(fn($rep) => $rep->resource(), $teamSiteReps);
+        $siteIds = array_map(fn ($rep) => $rep->resource(), $teamSiteReps);
 
         $this->userSettings->set('default_item_sites', $siteIds, $userId);
     }

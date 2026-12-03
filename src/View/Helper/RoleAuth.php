@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teams\View\Helper;
 
 use Doctrine\ORM\EntityManager;
@@ -18,7 +17,6 @@ class RoleAuth extends AbstractHelper
      */
     protected $entityManger;
 
-
     public function __construct(EntityManager $entityManager)
     {
         $this->entityManger = $entityManager;
@@ -34,7 +32,7 @@ class RoleAuth extends AbstractHelper
         return $this->user()->getRole() === 'global_admin';
     }
 
-    public function userIsAllowed(User $user, Resource $resource, $action) : bool
+    public function userIsAllowed(User $user, Resource $resource, $action): bool
     {
 
     }
@@ -68,19 +66,16 @@ class RoleAuth extends AbstractHelper
         $user_id = $this->user()->getId();
         $authorized = false;
 
-
         if ($team > 0) {
             //determine if the user is part of that team
             $has_role = $em->getRepository('Teams\Entity\TeamUser')
-            ->findOneBy(['user' => $user_id, 'team'=>$team]);
+            ->findOneBy(['user' => $user_id, 'team' => $team]);
 
         } else {
             //get the users current team
             $has_role = $em->getRepository('Teams\Entity\TeamUser')
-                ->findOneBy(['is_current' => true, 'user'=>$user_id]);
+                ->findOneBy(['is_current' => true, 'user' => $user_id]);
         }
-
-
 
         //if the user has a current team
         if ($has_role) {
@@ -88,9 +83,8 @@ class RoleAuth extends AbstractHelper
 
             //go through each domain and determine if user is authorized for actions in that domain
 
-
             //only the global admin can create, delete or modify teams
-            if ($domain == 'team' || $domain ==  'role') {
+            if ($domain == 'team' || $domain == 'role') {
                 $authorized = $this->isGlobAdmin();
 
             }

@@ -1,8 +1,6 @@
 <?php
 
-
 namespace Teams\Entity;
-
 
 use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\JoinColumn;
@@ -19,7 +17,6 @@ use Omeka\Entity\ResourceTemplate;
  */
 class TeamResourceTemplate extends AbstractEntity
 {
-
     /**
      * @var Team
      * @Id
@@ -77,7 +74,7 @@ class TeamResourceTemplate extends AbstractEntity
     {
         return [
             'team' => $this->getTeam()->getId(),
-            'resource-template' => $this->getResourceTemplate()->getId()
+            'resource-template' => $this->getResourceTemplate()->getId(),
         ];
     }
 

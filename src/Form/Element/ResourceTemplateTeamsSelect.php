@@ -2,10 +2,8 @@
 
 namespace Teams\Form\Element;
 
-
 class ResourceTemplateTeamsSelect extends AbstractGroupBySelect
 {
-
     /**
      * @inheritDoc
      */

@@ -28,7 +28,7 @@ class TeamRepresentation extends AbstractEntityRepresentation
             'o:team-resources' => $this->resources(),
             'o:team-users' => $this->users(),
             'o:team-resource-templates' => $this->resourseTemplates(),
-            'o:team-assets' => $this->assets()
+            'o:team-assets' => $this->assets(),
             //this will render an admin advanced search query like:
             //"base-url/admin/user?team=teamName" but that search feature isn't implemented yet
             //'o:users' => $this->urlEntities('user'),
@@ -111,7 +111,7 @@ class TeamRepresentation extends AbstractEntityRepresentation
         return $assets;
     }
 
-    /**
+    /*
      * Return the admin URL to the resource browse page for the team.
      *
      * Similar to url(), but with the type of resources.
@@ -124,28 +124,28 @@ class TeamRepresentation extends AbstractEntityRepresentation
 
     //leaving this for now. This idea of how to return data on the elements of the team would make this call
     //less resource intensive
-//    public function urlEntities($resourceType = null, $canonical = false)
-//    {
-//        $mapResource = [
-//            null => 'item',
-//            'resources' => 'resource',
-//            'items' => 'item',
-//            'item_sets' => 'item-set',
-//            'users' => 'user',
-//        ];
-//        if (isset($mapResource[$resourceType])) {
-//            $resourceType = $mapResource[$resourceType];
-//        }
-//        $routeMatch = $this->getServiceLocator()->get('Application')
-//            ->getMvcEvent()->getRouteMatch();
-//        $url = $this->getViewHelper('Url');
-//        return $url(
-//            'admin/default',
-//            ['controller' => $resourceType, 'action' => 'browse'],
-//            [
-//                'query' => ['team' => $this->name()],
-//                'force_canonical' => $canonical,
-//            ]
-//        );
-//    }
+    //    public function urlEntities($resourceType = null, $canonical = false)
+    //    {
+    //        $mapResource = [
+    //            null => 'item',
+    //            'resources' => 'resource',
+    //            'items' => 'item',
+    //            'item_sets' => 'item-set',
+    //            'users' => 'user',
+    //        ];
+    //        if (isset($mapResource[$resourceType])) {
+    //            $resourceType = $mapResource[$resourceType];
+    //        }
+    //        $routeMatch = $this->getServiceLocator()->get('Application')
+    //            ->getMvcEvent()->getRouteMatch();
+    //        $url = $this->getViewHelper('Url');
+    //        return $url(
+    //            'admin/default',
+    //            ['controller' => $resourceType, 'action' => 'browse'],
+    //            [
+    //                'query' => ['team' => $this->name()],
+    //                'force_canonical' => $canonical,
+    //            ]
+    //        );
+    //    }
 }

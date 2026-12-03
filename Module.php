@@ -11,12 +11,6 @@ use Omeka\Api\Exception;
 use Doctrine\ORM\Query\Expr;
 use Omeka\Api\Adapter\ResourceTemplateAdapter;
 use Omeka\Api\Adapter\SiteAdapter;
-use Omeka\Entity\EntityInterface;
-use Omeka\Permissions\Acl;
-use Omeka\Permissions\Assertion\AssertionNegation;
-use Omeka\Permissions\Assertion\IsSelfAssertion;
-use Omeka\Permissions\Assertion\OwnsEntityAssertion;
-use Teams\Acl\TeamRolePermissionAssertion;
 use Teams\Entity\Team;
 use Teams\Entity\TeamAsset;
 use Teams\Entity\TeamResource;
@@ -248,7 +242,7 @@ SQL;
     {
         $serviceLocator = $this->getServiceLocator();
         $acl = $serviceLocator->get('Omeka\Acl');
-        
+
         // Get our new service from the service manager
         $aclRuleManager = $serviceLocator->get(\Teams\Service\AclRuleManager::class);
 
@@ -435,7 +429,7 @@ SQL;
      * @param AbstractEntityRepresentation|null $resource
      * @return array
      */
-    protected function listTeams(AbstractEntityRepresentation $resource = null)
+    protected function listTeams(?AbstractEntityRepresentation $resource = null)
     {
         $result = [];
 
@@ -448,7 +442,7 @@ SQL;
             $result[$tr->getTeam()->getName()] = $tr->getTeam();
         endforeach;
 
-        return  $result;
+        return $result;
     }
 
     public function displayUserForm(Event $event)
@@ -507,7 +501,7 @@ SQL;
         $identity = $this->getUser();
         $user_id = $identity->getId();
         $default_team = $this->currentTeam();
-        if (! $default_team) {
+        if (!$default_team) {
             $messanger = new Messenger();
             $messanger->addError("You can only make a new resource after you have been added to a team");
             echo '<script>$(\'button:contains("Add")\').prop("disabled",true);</script>';
@@ -699,7 +693,6 @@ SQL;
         $em = $this->getServiceLocator()->get('Omeka\EntityManager');
         $isSiteRequest = $this->getServiceLocator()->get('Omeka\Status')->isSiteRequest();
 
-
         //fist, catch some cases where we shouldn't filter by team
 
         //catch REST queries
@@ -844,7 +837,7 @@ SQL;
     public function getOrphans(Event $event)
     {
         $request = $event->getParam('request')->getContent();
-        if(array_key_exists('orphans', $request)) {
+        if (array_key_exists('orphans', $request)) {
             $qb = $event->getParam('queryBuilder');
             $sub = $this->getServiceLocator()->get('Omeka\EntityManager')
                 ->createQueryBuilder()
@@ -1271,7 +1264,7 @@ SQL;
      */
     private function diffTeamIds(array $existingTeamIds, ?array $formTeamIds): array
     {
-        $formTeamIds = $formTeamIds ?? [];
+        $formTeamIds ??= [];
 
         return [
             array_diff($formTeamIds, $existingTeamIds),
@@ -1607,7 +1600,7 @@ SQL;
         $logger = $this->getServiceLocator()->get('Omeka\Logger');
         $teamAuth = new TeamAuth($em, $logger);
         if ($operation == 'update') {
-            if(array_key_exists('remove_team', $request->getContent())) {
+            if (array_key_exists('remove_team', $request->getContent())) {
                 if (!is_array($request->getContent()['remove_team'])) {
                     $remove = [$request->getContent()['remove_team']];
                 } else {
@@ -1617,7 +1610,7 @@ SQL;
                 $remove = [];
             }
 
-            if(array_key_exists('add_team', $request->getContent())) {
+            if (array_key_exists('add_team', $request->getContent())) {
                 if (!is_array($request->getContent()['add_team'])) {
                     $add = [$request->getContent()['add_team']];
                 } else {

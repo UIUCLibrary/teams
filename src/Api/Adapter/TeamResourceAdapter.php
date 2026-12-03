@@ -3,11 +3,8 @@ namespace Teams\Api\Adapter;
 
 use CSVImport\Api\Adapter\EntityAdapter;
 use Doctrine\ORM\QueryBuilder;
-use Doctrine\ORM\Tools\Pagination\Paginator;
 use Laminas\EventManager\Event;
-use NumericDataTypes\DataType\Integer;
 use Omeka\Api\Adapter\AbstractAdapter;
-use Omeka\Api\Adapter\AbstractEntityAdapter;
 use Omeka\Api\Exception;
 use Omeka\Api\Request;
 use Omeka\Api\Response;
@@ -32,9 +29,9 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
     ];
 
     protected $scalarFields = [
-        'team'=>'team',
-        'resource'=>'resource',
-        ];
+        'team' => 'team',
+        'resource' => 'resource',
+    ];
 
     public function getResourceName()
     {
@@ -126,7 +123,6 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
         }
     }
 
-
     public function findMappedEntity($criteria, $request = null)
     {
         if (!is_array($criteria)) {
@@ -156,7 +152,7 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
 
     public function create(Request $request)
     {
-        if ($request->getValue('batch')){
+        if ($request->getValue('batch')) {
             $this->batchCreate($request);
         }
         $user = $this->getServiceLocator()->get('Omeka\AuthenticationService')->getIdentity();
@@ -164,55 +160,54 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
         $team = $request->getValue('team');
         $resource = $request->getValue('resource');
         $this->teamAuthority($request, $request->getValue('team'), $user);
-        if (!$this->resourceAuthority($request->getValue('resource'),$user)){
+        if (!$this->resourceAuthority($request->getValue('resource'), $user)) {
             throw new Exception\PermissionDeniedException('Permission denied for the current user to add this resource to a team.'
-                );
+            );
         }
-        $teamEntity = $this->getEntityManager()->getRepository('Teams\Entity\Team')->findOneBy(['id'=>$team]);
-        $resourceEntity = $this->getEntityManager()->getRepository('Omeka\Entity\Resource')->findOneBy(['id'=>$resource]);
+        $teamEntity = $this->getEntityManager()->getRepository('Teams\Entity\Team')->findOneBy(['id' => $team]);
+        $resourceEntity = $this->getEntityManager()->getRepository('Omeka\Entity\Resource')->findOneBy(['id' => $resource]);
         $teamResource = new TeamResource($teamEntity, $resourceEntity);
-        if ($request->getOption('recursive')){
-            $syncSites = (bool)$request->getOption('syncSites');
+        if ($request->getOption('recursive')) {
+            $syncSites = (bool) $request->getOption('syncSites');
             $mappedEntity = $this->findMappedEntity($request->getValue('resource'));
             //item sets => contain items
             if ($mappedEntity->getResourceName() === 'item_sets') {
                 $childIds = $this->getServiceLocator()->get('Omeka\ApiManager')
-                    ->search('items', ['item_set_id' => $mappedEntity->getId(), 'bypass_team_filter'=>true], ['returnScalar' => 'id'])
+                    ->search('items', ['item_set_id' => $mappedEntity->getId(), 'bypass_team_filter' => true], ['returnScalar' => 'id'])
                     ->getContent();
                 foreach ($childIds as $resourceId) {
-                        $exists = $this->getServiceLocator()->get('Omeka\ApiManager')
-                            ->search('team-resource',
+                    $exists = $this->getServiceLocator()->get('Omeka\ApiManager')
+                        ->search('team-resource',
+                            [
+                                'team' => $request->getValue('team'),
+                                'resource' => $resourceId,
+                            ])
+                        ->getContent();
+                    if (count($exists) < 1) {
+                        $this->getServiceLocator()
+                            ->get('Omeka\ApiManager')
+                            ->create('team-resource',
                                 [
                                     'team' => $request->getValue('team'),
-                                    'resource' => $resourceId
-                                ])
-                            ->getContent();
-                        if (count($exists) < 1)
-                        {
-                            $this->getServiceLocator()
-                                ->get('Omeka\ApiManager')
-                                ->create('team-resource',
-                                    [
-                                        'team' => $request->getValue('team'),
-                                        'resource' => $resourceId
-                                    ],
-                                    [],
-                                    [
-                                        'recursive'=>true,
-                                        'syncSites' => $syncSites
-                                    ]
-                                );
-                        }
+                                    'resource' => $resourceId,
+                                ],
+                                [],
+                                [
+                                    'recursive' => true,
+                                    'syncSites' => $syncSites,
+                                ]
+                            );
                     }
                 }
-                //items => contain media
+            }
+            //items => contain media
             if ($mappedEntity->getResourceName() === 'items') {
 
                 $childIds = [];
-                if (method_exists($mappedEntity, 'getMedia')){
+                if (method_exists($mappedEntity, 'getMedia')) {
                     $media = $mappedEntity->getMedia();
                     foreach ($media as $m) {
-                        $childIds[] =  $m->getId();
+                        $childIds[] = $m->getId();
                     }
                 }
                 foreach ($childIds as $resourceId) {
@@ -220,25 +215,24 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
                         ->search('team-resource',
                             [
                                 'team' => $request->getValue('team'),
-                                'resource' => $resourceId
+                                'resource' => $resourceId,
                             ])
                         ->getContent();
-                    if (count($exists) < 1)
-                    {
+                    if (count($exists) < 1) {
                         $this->getServiceLocator()
                             ->get('Omeka\ApiManager')
                             ->create('team-resource',
                                 [
                                     'team' => $request->getValue('team'),
-                                    'resource' => $resourceId
+                                    'resource' => $resourceId,
                                 ],
-                                ['recursive'=>false]
+                                ['recursive' => false]
                             );
                     }
                 }
             }
         }
-        if ($request->getOption('syncSites')){
+        if ($request->getOption('syncSites')) {
             $sites = $this->getServiceLocator()->get('Omeka\ApiManager')
                 ->search('team-site', ['team' => $team], ['returnScalar' => 'site'])
                 ->getContent();
@@ -281,27 +275,26 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
 
     public function delete(Request $request)
     {
-        if ($request->getOption('recursive')){
-            $syncSites = (bool)($request->getOption('syncSites'));
+        if ($request->getOption('recursive')) {
+            $syncSites = (bool) ($request->getOption('syncSites'));
             $mappedEntity = $this->findMappedEntity($request->getValue('resource'));
             //item sets => contain items
             if ($mappedEntity->getResourceName() === 'item_sets') {
                 $childIds = $this->getServiceLocator()->get('Omeka\ApiManager')
-                    ->search('items', ['item_set_id' => $mappedEntity->getId(), 'bypass_team_filter'=>true], ['returnScalar' => 'id'])
+                    ->search('items', ['item_set_id' => $mappedEntity->getId(), 'bypass_team_filter' => true], ['returnScalar' => 'id'])
                     ->getContent();
                 foreach ($childIds as $resourceId) {
                     $exists = $this->getServiceLocator()->get('Omeka\ApiManager')
-                        ->search('team-resource', ['team' => $request->getValue('team'), 'resource' => $resourceId] )
+                        ->search('team-resource', ['team' => $request->getValue('team'), 'resource' => $resourceId])
                         ->getContent();
-                    if (count($exists) > 0)
-                    {
+                    if (count($exists) > 0) {
                         $this->getServiceLocator()
                             ->get('Omeka\ApiManager')
                             ->delete('team-resource',
                                 [],
                                 [
                                     'team' => $request->getValue('team'),
-                                    'resource' => $resourceId
+                                    'resource' => $resourceId,
                                 ],
                                 [
                                     'recursive' => true,
@@ -313,10 +306,10 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
 
             if ($mappedEntity->getResourceName() === 'items') {
                 $childIds = [];
-                if (method_exists($mappedEntity, 'getMedia')){
+                if (method_exists($mappedEntity, 'getMedia')) {
                     $media = $mappedEntity->getMedia();
                     foreach ($media as $m) {
-                        $childIds[] =  $m->getId();
+                        $childIds[] = $m->getId();
                     }
                 }
 
@@ -324,15 +317,14 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
                     $exists = $this->getServiceLocator()->get('Omeka\ApiManager')
                         ->search('team-resource', ['team' => $request->getValue('team'), 'resource' => $resourceId])
                         ->getContent();
-                    if (count($exists) > 0)
-                    {
+                    if (count($exists) > 0) {
                         $this->getServiceLocator()
                             ->get('Omeka\ApiManager')
                             ->delete('team-resource',
                                 [],
                                 [
                                     'team' => $request->getValue('team'),
-                                    'resource' => $resourceId
+                                    'resource' => $resourceId,
                                 ]
                             );
                     }
@@ -348,13 +340,13 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
             $entity = $this->deleteEntity($request);
         }
 
-        if ($request->getOption('syncSites')){
+        if ($request->getOption('syncSites')) {
             $sites = $this->getServiceLocator()->get('Omeka\ApiManager')
                 ->search('team-site', ['team' => $request->getValue('team')], ['returnScalar' => 'site'])
                 ->getContent();
             $resourceEntity = $this->getEntityManager()
                 ->getRepository('Omeka\Entity\Resource')
-                ->findOneBy(['id'=>$request->getValue('resource')]);
+                ->findOneBy(['id' => $request->getValue('resource')]);
 
             if (method_exists($resourceEntity, 'getSites')) {
                 $item_sites = $resourceEntity->getSites();
@@ -365,7 +357,6 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
             }
 
         }
-
 
         if ($request->getOption('flushEntityManager', true)) {
             $this->getEntityManager()->flush();
@@ -380,32 +371,32 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
 
     public function validateRequest(Request $request, ErrorStore $errorStore)
     {
-        if (Request::CREATE === $request->getOperation()){
+        if (Request::CREATE === $request->getOperation()) {
             //validate payload data refers to real entities
 
             //validate team data
-            if(!$request->getValue('team') || !is_numeric($request->getValue('team'))){
+            if (!$request->getValue('team') || !is_numeric($request->getValue('team'))) {
                 $errorStore->addError('o-module-teams:team', 'Your payload needs to indicate team with a numeric value');
             } else {
                 $team = $this->getEntityManager()
                     ->getRepository('Teams\Entity\Team')
-                    ->findOneBy(['id'=>$request->getValue('team')]);
-                if(is_null($team)){
+                    ->findOneBy(['id' => $request->getValue('team')]);
+                if (is_null($team)) {
                     $errorStore->addError('o-module-teams:team', new Message(
                         'A team with id %s does not exist.', // @translate
-                        $request->getValue('team') ));
+                        $request->getValue('team')));
                 }
             }
 
             //validate resource data
-            if(!$request->getValue('resource') || !is_numeric($request->getValue('resource'))){
+            if (!$request->getValue('resource') || !is_numeric($request->getValue('resource'))) {
                 $errorStore->addError('o-module-teams:team', 'Your payload needs to indicate resource with a numeric value');
             } else {
                 $mappedEntity = $this->findMappedEntity($request->getValue('resource'), $request);
-                if(is_null($mappedEntity)){
+                if (is_null($mappedEntity)) {
                     $errorStore->addError('o-module-teams:team', new Message(
                         'A resource with id %s does not exist.', // @translate
-                        $request->getValue('resource') ));
+                        $request->getValue('resource')));
                 }
             }
         }
@@ -418,7 +409,7 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
     }
     public function deleteEntity(Request $request): EntityInterface
     {
-        $entity = $this->findEntity(['team'=>$request->getValue('team'), 'resource' => $request->getValue('resource')]);
+        $entity = $this->findEntity(['team' => $request->getValue('team'), 'resource' => $request->getValue('resource')]);
         $user = $this->getServiceLocator()->get('Omeka\AuthenticationService')->getIdentity();
 
         $this->validateRequest($request, new ErrorStore());
@@ -433,18 +424,18 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
         $this->getEntityManager()->remove($entity);
         return $entity;
     }
-    public function teamAuthority($request, $team, $user, $resource=null)
+    public function teamAuthority($request, $team, $user, $resource = null)
     {
         $em = $this->getEntityManager();
         $operation = $request->getOperation();
         $logger = $this->getServiceLocator()->get('Omeka\Logger');
         $teamAuth = new TeamAuth($em, $logger);
-        if (! $teamAuth->teamAuthorized($user, $operation, 'resource', $team)){
+        if (!$teamAuth->teamAuthorized($user, $operation, 'resource', $team)) {
             throw new Exception\PermissionDeniedException(sprintf(
-                    $this->getTranslator()->translate(
-                        'Permission denied for the current user to %1$s a team resource in team_id = %2$s.'
-                    ),
-                    $operation, $team)
+                $this->getTranslator()->translate(
+                    'Permission denied for the current user to %1$s a team resource in team_id = %2$s.'
+                ),
+                $operation, $team)
             );
         }
     }
@@ -456,32 +447,32 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
      *
      * Does the user have the authority to modify the resource
      */
-    public function resourceAuthority($resource, User $user ):bool
+    public function resourceAuthority($resource, User $user): bool
     {
 
         //if the resource belongs to any team where the user has resource authority, or if the resource belongs to no team
 
         //iterate through the teams of the resource
 
-        if ($user->getRole() == 'global_admin'){
+        if ($user->getRole() == 'global_admin') {
             return true;
         }
         $resourceTeams = $this->getEntityManager()
             ->getRepository('Teams\Entity\TeamResource')
-                ->findBy(['resource'=>$resource]);
-        if (!$resourceTeams){
+                ->findBy(['resource' => $resource]);
+        if (!$resourceTeams) {
             return true;
         } else {
             $userTeams = $this->getEntityManager()
                 ->getRepository('Teams\Entity\TeamUser')
-                ->findBy(['user'=>$user->getId()]);
+                ->findBy(['user' => $user->getId()]);
 
             //if the user has a resource permission in any team the resource belongs to, return true
             foreach ($resourceTeams as $resourceTeam) {
                 $resourceTeamId = $resourceTeam->getTeam()->getId();
-                foreach($userTeams as $userTeam){
-                    if ($resourceTeamId == $userTeam->getTeam()->getId()){
-                        if ($userTeam->getRole()->getCanAddItems()){
+                foreach ($userTeams as $userTeam) {
+                    if ($resourceTeamId == $userTeam->getTeam()->getId()) {
+                        if ($userTeam->getRole()->getCanAddItems()) {
                             return true;
                         }
                     }

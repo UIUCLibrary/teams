@@ -2,10 +2,6 @@
 namespace Teams\Api\Representation;
 
 use Omeka\Api\Representation\AbstractEntityRepresentation;
-use Omeka\Api\Representation\AbstractResourceEntityRepresentation;
-use Omeka\Api\Representation\UserRepresentation;
-use Omeka\Entity\User;
-use Teams\Api\Representation\TeamUserReference;
 
 //legacy from deciding how much of the module to expose to the API
 /**
@@ -13,7 +9,6 @@ use Teams\Api\Representation\TeamUserReference;
  */
 class TeamUserRepresentation extends AbstractEntityRepresentation
 {
-
     public function getJsonLdType()
     {
         return 'o-module-teams:TeamUser';
@@ -69,15 +64,14 @@ class TeamUserRepresentation extends AbstractEntityRepresentation
         return $this->resource->getCurrent();
     }
 
-//    public function media()
-//    {
-//        $media = [];
-//        $mediaAdapter = $this->getAdapter('media');
-//        foreach ($this->resource->getMedia() as $mediaEntity) {
-//            $media[] = $mediaAdapter->getRepresentation($mediaEntity);
-//        }
-//        return $media;
-//    }
-
+    //    public function media()
+    //    {
+    //        $media = [];
+    //        $mediaAdapter = $this->getAdapter('media');
+    //        foreach ($this->resource->getMedia() as $mediaEntity) {
+    //            $media[] = $mediaAdapter->getRepresentation($mediaEntity);
+    //        }
+    //        return $media;
+    //    }
 
 }

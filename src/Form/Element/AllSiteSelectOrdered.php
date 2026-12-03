@@ -1,13 +1,10 @@
 <?php
 
-
 namespace Teams\Form\Element;
 
 use Doctrine\ORM\EntityManager;
-use Omeka\Api\Representation\UserRepresentation;
 use Omeka\Form\Element\SiteSelect;
 use Teams\Entity\Team;
-use Teams\Entity\TeamSite;
 
 class AllSiteSelectOrdered extends SiteSelect
 {

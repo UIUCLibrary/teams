@@ -2,8 +2,6 @@
 namespace Teams\Api\Adapter;
 
 use Doctrine\ORM\QueryBuilder;
-use Doctrine\ORM\Tools\Pagination\Paginator;
-use Laminas\EventManager\Event;
 use Omeka\Api\Adapter\AbstractAdapter;
 use Omeka\Api\Response;
 use Omeka\Api\Exception;
@@ -12,7 +10,6 @@ use Teams\Api\Representation\TeamUserRepresentation;
 use Teams\Entity\TeamRole;
 use Teams\Service\SitePermissionManager;
 use Teams\Entity\TeamUser;
-use Omeka\Api\Adapter\AbstractEntityAdapter;
 use Omeka\Api\Request;
 use Omeka\Entity\EntityInterface;
 use Omeka\Stdlib\ErrorStore;
@@ -47,7 +44,6 @@ class TeamUserAdapter extends AbstractTeamEntityAdapter
     {
         return TeamUser::class;
     }
-
 
     public function hydrate(
         Request $request,
@@ -113,8 +109,6 @@ class TeamUserAdapter extends AbstractTeamEntityAdapter
         }
     }
 
-
-
     public function buildQuery(QueryBuilder $qb, array $query)
     {
 
@@ -122,8 +116,8 @@ class TeamUserAdapter extends AbstractTeamEntityAdapter
             $qb->andWhere(
                 $qb->expr()->eq(
                     'omeka_root' . '.' . 'team',
-                $this->createNamedParameter($qb, $query['team'])
-            )
+                    $this->createNamedParameter($qb, $query['team'])
+                )
             );
         }
 
@@ -131,16 +125,16 @@ class TeamUserAdapter extends AbstractTeamEntityAdapter
             $qb->andWhere(
                 $qb->expr()->eq(
                     'omeka_root' . '.' . 'user',
-                $this->createNamedParameter($qb, $query['user'])
-            )
+                    $this->createNamedParameter($qb, $query['user'])
+                )
             );
         }
         if (isset($query['role'])) {
             $qb->andWhere(
                 $qb->expr()->eq(
                     'omeka_root' . '.' . 'role',
-                $this->createNamedParameter($qb, $query['role'])
-            )
+                    $this->createNamedParameter($qb, $query['role'])
+                )
             );
         }
 
@@ -148,15 +142,15 @@ class TeamUserAdapter extends AbstractTeamEntityAdapter
             $qb->andWhere(
                 $qb->expr()->eq(
                     'omeka_root' . '.' . 'is_current',
-                $this->createNamedParameter($qb, $query['current'])
-            )
+                    $this->createNamedParameter($qb, $query['current'])
+                )
             );
         }
     }
 
     public function create(Request $request)
     {
-        if ($request->getValue('batch')){
+        if ($request->getValue('batch')) {
             $this->batchCreate($request);
         }
         $user = $this->getServiceLocator()->get('Omeka\AuthenticationService')->getIdentity();
@@ -165,15 +159,14 @@ class TeamUserAdapter extends AbstractTeamEntityAdapter
         $resource = $request->getValue('user');
         $role = $request->getValue('role');
         $this->teamAuthority($request, $request->getValue('team'), $user);
-        if (!$this->resourceAuthority($request->getValue('resource'),$user)){
+        if (!$this->resourceAuthority($request->getValue('resource'), $user)) {
             throw new Exception\PermissionDeniedException('Permission denied for the current user to add this resource to a team.'
             );
         }
-        $teamEntity = $this->getEntityManager()->getRepository('Teams\Entity\Team')->findOneBy(['id'=>$team]);
-        $resourceEntity = $this->getEntityManager()->getRepository('Omeka\Entity\User')->findOneBy(['id'=>$resource]);
-        $roleEntity = $this->getEntityManager()->getRepository('Teams\Entity\TeamRole')->findOneBy(['id'=>$role]);
+        $teamEntity = $this->getEntityManager()->getRepository('Teams\Entity\Team')->findOneBy(['id' => $team]);
+        $resourceEntity = $this->getEntityManager()->getRepository('Omeka\Entity\User')->findOneBy(['id' => $resource]);
+        $roleEntity = $this->getEntityManager()->getRepository('Teams\Entity\TeamRole')->findOneBy(['id' => $role]);
         $teamResource = new TeamUser($teamEntity, $resourceEntity, $roleEntity);
-
 
         $this->getEntityManager()->persist($teamResource);
         if ($request->getOption('flushEntityManager', true)) {

@@ -3,7 +3,6 @@ namespace Teams\Api\Adapter;
 
 use Doctrine\ORM\QueryBuilder;
 use Omeka\Api\Adapter\AbstractAdapter;
-use Omeka\Api\Adapter\AbstractEntityAdapter;
 use Omeka\Api\Exception;
 use Omeka\Api\Request;
 use Omeka\Api\Response;
@@ -26,7 +25,7 @@ class TeamSiteAdapter extends AbstractTeamEntityAdapter
     protected $scalarFields =
         [
             'site' => 'site',
-            'team' => 'team'
+            'team' => 'team',
         ];
 
     public function getResourceName()
@@ -86,7 +85,8 @@ class TeamSiteAdapter extends AbstractTeamEntityAdapter
             $qb->andWhere($qb->expr()->eq(
                 'omeka_root' . '.' . 'site',
                 $this->createNamedParameter($qb, $query['site'])
-            ));        }
+            ));
+        }
 
     }
 

@@ -53,7 +53,8 @@ class UpdateTeamResources extends \Omeka\Job\UpdateSiteItems
         // Update the team resource assignments.
         foreach ($teams as $teamId => $query) {
             $this->updateTeamResources($teamId, $query, $action);
-        }    }
+        }
+    }
 
     /**
      * Update resource assignments for one team.
@@ -66,7 +67,7 @@ class UpdateTeamResources extends \Omeka\Job\UpdateSiteItems
      * @throws ContainerExceptionInterface
      * @throws NotFoundExceptionInterface
      */
-    public function updateTeamResources(int $teamId, array $query, string $action) : void
+    public function updateTeamResources(int $teamId, array $query, string $action): void
     {
         $logger = $this->getServiceLocator()->get('Omeka\Logger');
 
@@ -78,7 +79,6 @@ class UpdateTeamResources extends \Omeka\Job\UpdateSiteItems
         //array merge after fetching the ids from those other endpoints. Then, resource templates are not
         //in the resource table or team_resource table, so they would need to be done separately
 
-
         //get the item ids before adding media ids to sync item_site
         $itemIds = $api->search('items', $query, ['returnScalar' => 'id'])->getContent();
 
@@ -86,7 +86,7 @@ class UpdateTeamResources extends \Omeka\Job\UpdateSiteItems
 
         $sites = $api->search('team-site', ['team' => $teamId], ['returnScalar' => 'site'])->getContent();
 
-        foreach($sites as $siteId) {
+        foreach ($sites as $siteId) {
             $this->syncItemSites($siteId, $teamId, $action, $itemIds);
         }
 
@@ -94,10 +94,10 @@ class UpdateTeamResources extends \Omeka\Job\UpdateSiteItems
         $resources = $api->search('items', $query)->getContent();
 
         foreach ($resources as $resource) {
-            if (method_exists($resource, 'media')){
+            if (method_exists($resource, 'media')) {
                 $media = $resource->media();
                 foreach ($media as $m) {
-                   $resourceIds[] =  $m->id();
+                    $resourceIds[] = $m->id();
                 }
             }
         }
@@ -142,17 +142,16 @@ class UpdateTeamResources extends \Omeka\Job\UpdateSiteItems
         $api = $services->get('Omeka\ApiManager');
         $conn = $services->get('Omeka\Connection');
 
-        $removalResourceIds = array();
-        $additionalResourceIds = array();
+        $removalResourceIds = [];
+        $additionalResourceIds = [];
 
-        if (in_array($action, ['replace', 'remove_all']))
-        {
-            $removalResourceIds = $api->search('team-resource', ['team' => $teamId], ['returnScalar'=>'resource'])->getContent();
+        if (in_array($action, ['replace', 'remove_all'])) {
+            $removalResourceIds = $api->search('team-resource', ['team' => $teamId], ['returnScalar' => 'resource'])->getContent();
         }
         if ($action == 'remove') {
             $removalResourceIds = $resourceIds;
         }
-        if (in_array($action,['add', 'replace'] )) {
+        if (in_array($action, ['add', 'replace'])) {
             $additionalResourceIds = $resourceIds;
         }
 

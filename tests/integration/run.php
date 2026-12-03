@@ -151,7 +151,7 @@ if ($searchResponse instanceof Response) {
 }
 
 $fixtureUserIds = array_map(
-    static fn(User $user): int => $user->getId(),
+    static fn (User $user): int => $user->getId(),
     array_merge($teamAUsers, $teamBUsers)
 );
 $fixtureSiteIds = [$siteA->id(), $siteB->id()];
@@ -227,7 +227,7 @@ $siteC = $api->create('sites', [
     'team' => [],
 ])->getContent();
 
-$teamCUserIds = array_map(static fn(User $user): int => $user->getId(), $teamCUsers);
+$teamCUserIds = array_map(static fn (User $user): int => $user->getId(), $teamCUsers);
 
 $permissionsForSite = static function (Connection $connection, array $userIds, int $siteId): array {
     $rows = $connection->fetchAllAssociative(sprintf(
@@ -259,7 +259,7 @@ $assertSame(0, count($beforeAdd), 'No site_permission rows exist for team C user
 // team-update-form submission below internally consistent with that
 // contract.
 $teamCUserPayload = static function (array $users, $role): array {
-    return array_map(static fn(User $user): array => [
+    return array_map(static fn (User $user): array => [
         'o:user' => ['o:id' => $user->getId()],
         'o:team_role' => ['o:id' => $role->id()],
     ], $users);
@@ -823,7 +823,6 @@ $assert(
     $noWarningOnTeamlessItemSetUpdate,
     'Updating an item set without add_team/remove_team keys in the request does not raise a warning'
 );
-
 
 $makeCurrentTeamMember = static function (
     EntityManager $entityManager,

@@ -17,10 +17,8 @@ use Teams\Entity\Team;
 use Teams\Mvc\Controller\Plugin\TeamAuth;
 use Omeka\Api\Exception;
 
-
 abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEntityAdapter
 {
-
     protected array $searchFields = [];
 
     protected bool $compositeID = true;
@@ -115,37 +113,37 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
         ]);
 
         $this->getEventManager()->triggerEvent($event);
-        $entity =  $qb->getQuery()->getOneOrNullResult();
+        $entity = $qb->getQuery()->getOneOrNullResult();
 
-        if (!$entity){
+        if (!$entity) {
             return false;
 
-        } return  true;
+        } return true;
     }
 
     public function validateRequest(Request $request, ErrorStore $errorStore)
     {
         $logger = $this->getServiceLocator()->get('Omeka\Logger');
 
-        if (Request::CREATE === $request->getOperation()){
+        if (Request::CREATE === $request->getOperation()) {
             //validate correct payload data exists
-            if(!$request->getValue('team') || !is_numeric($request->getValue('team'))){
+            if (!$request->getValue('team') || !is_numeric($request->getValue('team'))) {
                 $logger->err('your payload needs to indicate team with a numeric value');
                 $errorStore->addError('o-module-teams:team', 'Your payload needs to indicate team with a numeric value');
             } else {
                 $team = $this->getEntityManager()
                     ->getRepository('Teams\Entity\Team')
-                    ->findOneBy(['id'=>$request->getValue('team')]);
-                if(!$team){
+                    ->findOneBy(['id' => $request->getValue('team')]);
+                if (!$team) {
                     $logger->err('a team with that id doesnt exist');
 
                     $errorStore->addError('o-module-teams:team', new Message(
                         'A team with id %s does not exist.', // @translate
-                        $request->getValue('team') ));
+                        $request->getValue('team')));
 
                 }
             }
-            if(!$request->getValue($this->getMappedEntityName()) || !is_numeric($request->getValue($this->getMappedEntityName()))){
+            if (!$request->getValue($this->getMappedEntityName()) || !is_numeric($request->getValue($this->getMappedEntityName()))) {
                 $errorStore->addError('o-module-teams:team', "Your payload needs to indicate {$this->getMappedEntityName()} with a numeric value");
                 $logger->err("the value of {$this->getMappedEntityName()} needs to be numeric");
 
@@ -165,12 +163,12 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
         $logger = $services->get('Omeka\Logger');
         //does the request contain a team and resource
         $data = [];
-        if (Request::CREATE === $request->getOperation()){
+        if (Request::CREATE === $request->getOperation()) {
             $data = $request->getContent();
         } elseif (Request::UPDATE === $request->getOperation() || Request::DELETE === $request->getOperation()) {
             $data = $request->getId();
         }
-        if (!is_array($data)){
+        if (!is_array($data)) {
             $errorStore->addError('o:id', new Message('The %s id must be an array.', $this->getResourceName())); // @translate
             return;
         }
@@ -184,17 +182,17 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
             $data[$entity_index] = $data[$this->getMappedEntityName()];
         }
 
-        if (!array_key_exists('o:team', $data)){
+        if (!array_key_exists('o:team', $data)) {
             $errorStore->addError('o:team', 'The request lacks a team id.'); // @translate
         }
-        if (!array_key_exists($entity_index, $data)){
+        if (!array_key_exists($entity_index, $data)) {
             $errorStore->addError($entity_index, new Message('The request lacks a %s id.', $this->getMappedEntityName())); // @translate
         }
 
         $team = $this->getEntityManager()
             ->getRepository('Teams\Entity\Team')
-            ->findOneBy(['id'=>$data['o:team']]);
-        if (! $team) {
+            ->findOneBy(['id' => $data['o:team']]);
+        if (!$team) {
             $errorStore->addError('o:team', new Message(
                 'A team with id = "%s" can not be found', // @translate
                 $data['o:team']
@@ -205,7 +203,7 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
         $mapped_entity = $this->getEntityManager()
             ->find($this->getMappedEntityClass(), $data[$entity_index]);
 
-        if (! $mapped_entity) {
+        if (!$mapped_entity) {
             $errorStore->addError($entity_index, new Message(
                 'A %1$s with id = "%2$s" can not be found', // @translate
                 $this->getMappedEntityName(),
@@ -214,10 +212,10 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
         }
 
         //does the team resource already exist
-        if ($team && $mapped_entity){
-            if (Request::CREATE === $request->getOperation() && $this->teamEntityExists($team, $mapped_entity)){
+        if ($team && $mapped_entity) {
+            if (Request::CREATE === $request->getOperation() && $this->teamEntityExists($team, $mapped_entity)) {
                 $errorStore->addError('o:resource', 'That team resource already exists.'); // @translate
-            } elseif (Request::DELETE === $request->getOperation() && ! $this->teamEntityExists($team, $mapped_entity)){
+            } elseif (Request::DELETE === $request->getOperation() && !$this->teamEntityExists($team, $mapped_entity)) {
                 $errorStore->addError('o:resource', 'That team resource you are trying to delete does not exists.'); // @translate
             }
         }
@@ -225,16 +223,16 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
     }
 
     //PHP 8 can implement multiple types as type hint: Resource|User|ResourceTemplate|Asset|Site
-    public function teamEntityExists(Team $team, EntityInterface $entity )
+    public function teamEntityExists(Team $team, EntityInterface $entity)
     {
         $entity_name = $this->getMappedEntityName();
         return $this->getEntityManager()
             ->getRepository($this->getEntityClass())
-            ->findOneBy(['team'=>$team->getId(), $entity_name => $entity->getId()]);
+            ->findOneBy(['team' => $team->getId(), $entity_name => $entity->getId()]);
 
     }
 
-    public function teamAuthority($request, $team, $user, $resource=null)
+    public function teamAuthority($request, $team, $user, $resource = null)
     {
         $em = $this->getEntityManager();
         $user = $this->getServiceLocator()->get('Omeka\AuthenticationService')->getIdentity();
@@ -243,49 +241,48 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
         $logger = $services->get('Omeka\Logger');
         $teamAuth = new TeamAuth($em, $logger);
         $teamId = 0;
-        if (array_key_exists('team',$request->getContent())){
+        if (array_key_exists('team', $request->getContent())) {
             $teamId = $request->getContent()['team'];
-        } elseif (array_key_exists('o:team', $request->getContent())){
+        } elseif (array_key_exists('o:team', $request->getContent())) {
             $teamId = $request->getContent()['o:team'];
         }
 
-
-        if (! $teamAuth->teamAuthorized($user, $operation, $this->getResourceName(), $teamId)){
+        if (!$teamAuth->teamAuthorized($user, $operation, $this->getResourceName(), $teamId)) {
             throw new Exception\PermissionDeniedException(sprintf(
-                    $this->getTranslator()->translate(
-                        'Permission denied for the current user to %1$s a team resource in team_id = %2$s.'
-                    ),
-                    $operation, $request->getContent()['o:team'])
+                $this->getTranslator()->translate(
+                    'Permission denied for the current user to %1$s a team resource in team_id = %2$s.'
+                ),
+                $operation, $request->getContent()['o:team'])
             );
         }
     }
 
     public function findEntity($criteria, $request = null)
     {
-        if ($this->compositeID && is_string($criteria)){
-            if (str_contains($criteria,'-')){
+        if ($this->compositeID && is_string($criteria)) {
+            if (str_contains($criteria, '-')) {
                 $compositeId = explode('-', $criteria);
                 if (count($compositeId) == 2) {
                     $teamId = $compositeId[0];
                     $resourceId = $compositeId[1];
-                    $criteria = array();
+                    $criteria = [];
                     $criteria['team'] = $teamId;
                     $criteria[$this->getMappedEntityDBName()] = $resourceId;
                 } else {
                     throw new Exception\BadRequestException(sprintf(
                         $this->getTranslator()->translate('Bad id. Composite ids for "%1$s" should take the form of "api/%2$s/teamId-%3$sId".'),
-                        get_class($this),$this->getResourceName(),$this->getMappedEntityName()
+                        get_class($this), $this->getResourceName(), $this->getMappedEntityName()
                     ));
                 }
             } else {
                 throw new Exception\BadRequestException(sprintf(
                     $this->getTranslator()->translate('Bad id: %1$s . Composite ids for "%2$s" should take the form of "api/%3$s/teamId-%4$sId".'),
-                    $criteria, get_class($this),$this->getResourceName(),$this->getMappedEntityName()
+                    $criteria, get_class($this), $this->getResourceName(), $this->getMappedEntityName()
                 ));
             }
 
         }
-        return AbstractEntityAdapter::findEntity($criteria, $request=null);
+        return AbstractEntityAdapter::findEntity($criteria, $request = null);
     }
 
     public function batchCreate(Request $request)
@@ -310,19 +307,19 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
 
     public function search(Request $request): Response
     {
-        $searchFields = array();
+        $searchFields = [];
         $group_by = 'team'; //default order by
         $additionalGroupBy = null;
         $query = $request->getContent();
         $mappedEntityDBName = $this->getMappedEntityDBName();
         $mappedEntityName = $this->getMappedEntityName();
 
-        if ( array_key_exists('team', $query) ) {
+        if (array_key_exists('team', $query)) {
             $searchFields['team'] = $query['team'];
             $group_by = $mappedEntityDBName;
         } elseif (array_key_exists($mappedEntityDBName, $query)) {
             $searchFields[$mappedEntityDBName] = $query[$mappedEntityDBName];
-        } elseif (array_key_exists($mappedEntityName, $query)){
+        } elseif (array_key_exists($mappedEntityName, $query)) {
             $searchFields[$mappedEntityDBName] = $query[$mappedEntityName];
         } else {
             // No team or resource criteria was given: search across every
@@ -440,7 +437,6 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
             return $response;
         }
 
-
         $paginator = new Paginator($qb, false);
         $entities = [];
         // Don't make the request if the LIMIT is set to zero. Useful if the
@@ -467,32 +463,32 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
      *
      * Does the user have the authority to modify the resource
      */
-    public function resourceAuthority($resource, User $user ):bool
+    public function resourceAuthority($resource, User $user): bool
     {
 
         //if the resource belongs to any team where the user has resource authority, or if the resource belongs to no team
 
         //iterate through the teams of the resource
 
-        if ($user->getRole() == 'global_admin'){
+        if ($user->getRole() == 'global_admin') {
             return true;
         }
         $resourceTeams = $this->getEntityManager()
             ->getRepository('Teams\Entity\TeamResource')
-            ->findBy(['resource'=>$resource]);
-        if (!$resourceTeams){
+            ->findBy(['resource' => $resource]);
+        if (!$resourceTeams) {
             return true;
         } else {
             $userTeams = $this->getEntityManager()
                 ->getRepository('Teams\Entity\TeamUser')
-                ->findBy(['user'=>$user->getId()]);
+                ->findBy(['user' => $user->getId()]);
 
             //if the user has a resource permission in any team the resource belongs to, return true
             foreach ($resourceTeams as $resourceTeam) {
                 $resourceTeamId = $resourceTeam->getTeam()->getId();
-                foreach($userTeams as $userTeam){
-                    if ($resourceTeamId == $userTeam->getTeam()->getId()){
-                        if ($userTeam->getRole()->getCanAddItems()){
+                foreach ($userTeams as $userTeam) {
+                    if ($resourceTeamId == $userTeam->getTeam()->getId()) {
+                        if ($userTeam->getRole()->getCanAddItems()) {
                             return true;
                         }
                     }
@@ -501,9 +497,5 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
         }
         return false;
     }
-
-
-
-
 
 }

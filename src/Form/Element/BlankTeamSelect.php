@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teams\Form\Element;
 
 class BlankTeamSelect extends TeamSelect
@@ -12,7 +11,6 @@ class BlankTeamSelect extends TeamSelect
         $em = $this->getEntityManager();
         $valueOptions = [];
         $teams = $em->getRepository('Teams\Entity\Team')->findAll();
-
 
         //initialize with a blank value so the default message shows up
         $valueOptions[0] = '';

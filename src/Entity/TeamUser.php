@@ -1,10 +1,8 @@
 <?php
 namespace Teams\Entity;
 
-use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
-use Doctrine\ORM\Mapping\GeneratedValue;
 use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
@@ -13,13 +11,9 @@ use Doctrine\ORM\Mapping\UniqueConstraint;
 use Omeka\Entity\AbstractEntity;
 use Omeka\Entity\User;
 
-
 /**
- *
- *
  * @Entity
  * @Table(uniqueConstraints={@UniqueConstraint(name="active_team", columns={"is_current", "user_id"})})
-
  */
 class TeamUser extends AbstractEntity
 {
@@ -39,7 +33,6 @@ class TeamUser extends AbstractEntity
     protected $team;
 
     /**
-     *
      * @var User
      * @Id
      * @ManyToOne(
@@ -63,16 +56,13 @@ class TeamUser extends AbstractEntity
      */
     protected $is_current = null;
 
-//TODO make this an auto generated column
+    //TODO make this an auto generated column
     /**
      * @Column(type="integer", unique=true)
-     *
-     *
      */
     protected $id;
 
-
-    public function __construct( Team $team,  User $user,  TeamRole $role)
+    public function __construct(Team $team, User $user, TeamRole $role)
     {
         $this->team = $team;
         $this->user = $user;
@@ -94,7 +84,6 @@ class TeamUser extends AbstractEntity
         return $this->user;
     }
 
-
     public function getRole()
     {
         return $this->role;
@@ -113,15 +102,18 @@ class TeamUser extends AbstractEntity
         ]);
     }
 
-    public function getCurrent(){
+    public function getCurrent()
+    {
         return $this->is_current;
     }
 
-    public function setCurrent($bool){
+    public function setCurrent($bool)
+    {
         $this->is_current = $bool;
     }
 
-    public function getId (){
+    public function getId()
+    {
         return $this->id;
     }
 

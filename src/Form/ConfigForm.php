@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teams\Form;
 
 use Omeka\Permissions\Acl;
@@ -54,21 +53,21 @@ class ConfigForm extends Form
         $roles = $this->getAcl()->getRoleLabels(false);
 
         $this->add([
-                'name' => 'teams_filter_bypass_roles',
-                'type' => 'select',
-                'options' => [
-                    'label' => 'Grant "Bypass Teams Filter" ability', // @translate
-                    'info' =>'List of core Omeka S roles that can bypass the Teams filter on admin search interfaces',
-                    'value_options' => $roles,
+            'name' => 'teams_filter_bypass_roles',
+            'type' => 'select',
+            'options' => [
+                'label' => 'Grant "Bypass Teams Filter" ability', // @translate
+                'info' => 'List of core Omeka S roles that can bypass the Teams filter on admin search interfaces',
+                'value_options' => $roles,
 
-                ],
-                'attributes' => [
-                    'id' => 'role',
-                    'class' => 'chosen-select',
-                    'multiple' => true,
-                    'value' => $this->globalSettings->get('teams_filter_bypass_roles'),
-                ],
-            ]);
+            ],
+            'attributes' => [
+                'id' => 'role',
+                'class' => 'chosen-select',
+                'multiple' => true,
+                'value' => $this->globalSettings->get('teams_filter_bypass_roles'),
+            ],
+        ]);
 
         $this->add([
             'name' => 'teams_sync_site_permissions',

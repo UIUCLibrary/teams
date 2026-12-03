@@ -7,7 +7,6 @@ use Laminas\View\Model\ViewModel;
 use Teams\Form\TeamForm;
 use Teams\Service\SitePermissionManager;
 
-
 class UpdateController extends AbstractActionController
 {
     /**
@@ -35,7 +34,7 @@ class UpdateController extends AbstractActionController
         $teamId = $this->params()->fromRoute('id');
 
         // Authorization check before any POST processing.
-        if (! $this->teamAuth()->teamAuthorized($this->identity(), 'update', 'team_user', $teamId)) {
+        if (!$this->teamAuth()->teamAuthorized($this->identity(), 'update', 'team_user', $teamId)) {
             $this->messenger()->addError("You aren't authorized to edit this team");
             return $this->redirect()->toRoute('admin/teams/detail', ['id' => $teamId]);
         }
@@ -63,31 +62,31 @@ class UpdateController extends AbstractActionController
         ]);
 
         $request = $this->getRequest();
-        if (! $request->isPost()) {
+        if (!$request->isPost()) {
             return $view;
         }
 
         $postData = $this->params()->fromPost();
 
         $form->setData($postData);
-        if (! $form->isValid()) {
+        if (!$form->isValid()) {
             $this->messenger()->addFormErrors($form);
             return $view;
         }
 
         $this->api($form)->update('team', $teamId, [
-            'o:name'               => $postData['o:name'],
-            'o:description'        => $postData['o:description'],
-            'o:team_users'         => $postData['o:team_users'] ?? [],
-            'o:team_sites'         => $postData['team_sites'] ?? [],
-            'o:item_sets'          => $postData['item_sets'] ?? [],
+            'o:name' => $postData['o:name'],
+            'o:description' => $postData['o:description'],
+            'o:team_users' => $postData['o:team_users'] ?? [],
+            'o:team_sites' => $postData['team_sites'] ?? [],
+            'o:item_sets' => $postData['item_sets'] ?? [],
             'o:recursive_item_sets' => $postData['recursive_item_sets'] ?? false,
             'o:resource_templates' => $postData['resource_templates'] ?? [],
         ]);
 
         // Dispatch a background job for item assignment if an action was requested.
         parse_str($postData['item_pool'] ?? '', $itemPool);
-        if (! empty($postData['item_assignment_action']) && $postData['item_assignment_action'] !== 'no_action') {
+        if (!empty($postData['item_assignment_action']) && $postData['item_assignment_action'] !== 'no_action') {
             $this->jobDispatcher()->dispatch('Teams\Job\UpdateTeamResources', [
                 'teams' => [$teamId => $itemPool],
                 'action' => $postData['item_assignment_action'],

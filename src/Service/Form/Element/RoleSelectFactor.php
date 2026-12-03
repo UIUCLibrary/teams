@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teams\Service\Form\Element;
 
 use Interop\Container\ContainerInterface;
@@ -8,7 +7,7 @@ use Teams\Form\Element\RoleSelect;
 
 class RoleSelectFactor
 {
-    public function __invoke(ContainerInterface $services, $requestedName, array $options = null)
+    public function __invoke(ContainerInterface $services, $requestedName, ?array $options = null)
     {
         $element = new RoleSelect(null, $options ?? []);
         $element->setApiManager($services->get('Omeka\ApiManager'));

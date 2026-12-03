@@ -28,9 +28,9 @@ class IndexController extends AbstractActionController
         $site = $this->currentSite();
         $site_id = $site->id();
         $em = $this->entityManager;
-        $site_teams = $em->getRepository('Teams\Entity\TeamSite')->findBy(['site'=>$site_id]);
-        $site_resources = array();
-        $site_resource_templates = array();
+        $site_teams = $em->getRepository('Teams\Entity\TeamSite')->findBy(['site' => $site_id]);
+        $site_resources = [];
+        $site_resource_templates = [];
         $get_item_sets = $this->entityManager->createQuery("SELECT resource.id FROM Omeka\Entity\Resource resource WHERE resource INSTANCE OF Omeka\Entity\ItemSet");
         $get_items = $this->entityManager->createQuery("SELECT resource.id FROM Omeka\Entity\Resource resource WHERE resource INSTANCE OF Omeka\Entity\Item");
         $get_media = $this->entityManager->createQuery("SELECT resource.id FROM Omeka\Entity\Resource resource WHERE resource INSTANCE OF Omeka\Entity\Media");
@@ -44,10 +44,10 @@ class IndexController extends AbstractActionController
         //combine all of the resources from all of the teams the site is associated with
         //maintaining the distinction between resources and resource templates from core omeka
         foreach ($site_teams as $site_team):
-        $team_resources = $site_team->getTeam()->getTeamResources()->toArray();
-        $team_resource_templates = $site_team->getTeam()->getTeamResourceTemplates()->toArray();
-        $site_resources = array_merge($site_resources, $team_resources);
-        $site_resource_templates = array_merge($site_resource_templates, $team_resource_templates);
+            $team_resources = $site_team->getTeam()->getTeamResources()->toArray();
+            $team_resource_templates = $site_team->getTeam()->getTeamResourceTemplates()->toArray();
+            $site_resources = array_merge($site_resources, $team_resources);
+            $site_resource_templates = array_merge($site_resource_templates, $team_resource_templates);
 
         endforeach;
 
@@ -86,9 +86,6 @@ class IndexController extends AbstractActionController
         //filter out just the site's media
         $site_media = array_intersect($all_media_ids, $team_res_ids);
 
-
-
-
         $form = $this->getForm(Form::class)->setAttribute('id', 'site-form');
 
         if ($this->getRequest()->isPost()) {
@@ -99,7 +96,7 @@ class IndexController extends AbstractActionController
                 unset($itemPool['form_csrf']);
                 unset($itemPool['site_item_set']);
 
-                $itemSets = isset($formData['o:site_item_set']) ? $formData['o:site_item_set'] : [];
+                $itemSets = $formData['o:site_item_set'] ?? [];
 
                 $updateData = ['o:item_pool' => $itemPool, 'o:site_item_set' => $itemSets];
                 $response = $this->api($form)->update('sites', $site->id(), $updateData, [], ['isPartial' => true]);
@@ -186,7 +183,7 @@ class IndexController extends AbstractActionController
     public function batchDeleteAction()
     {
         if (!$this->getRequest()->isPost()) {
-            return $this->redirect()->toRoute('admin', ['action'=>'browse', 'controller' => 'item']);
+            return $this->redirect()->toRoute('admin', ['action' => 'browse', 'controller' => 'item']);
         }
 
         //TODO: use api when read is implemented
@@ -196,14 +193,14 @@ class IndexController extends AbstractActionController
 
         $team_id = $entityManager
             ->getRepository('Teams\Entity\TeamUser')
-            ->findOneBy(['is_current'=>true, 'user'=>$user_id])
+            ->findOneBy(['is_current' => true, 'user' => $user_id])
             ->getTeam()->getId();
 
         $request = $this->getRequest();
 
         $resource_ids = $request->getPost()['resource_ids'];
         foreach ($resource_ids as $resource_id) {
-            $this->api()->delete('team-resource', [], ['team'=>$team_id, 'resource'=>$resource_id], ['recursive'=>true]);
+            $this->api()->delete('team-resource', [], ['team' => $team_id, 'resource' => $resource_id], ['recursive' => true]);
         }
         //this is syncing the item sites in Module.php. This should be done via the delete call instead
         $event = new Event('api.execute.post', $this, [
@@ -211,13 +208,13 @@ class IndexController extends AbstractActionController
             'resource_ids' => $resource_ids,
         ]);
         $this->getEventManager()->triggerEvent($event);
-        return $this->redirect()->toRoute('admin', ['controller'=>'item']);
+        return $this->redirect()->toRoute('admin', ['controller' => 'item']);
     }
 
     public function batchDeleteAllAction()
     {
         if (!$this->getRequest()->isPost()) {
-            return $this->redirect()->toRoute('admin', ['action'=>'browse', 'controller' => 'item']);
+            return $this->redirect()->toRoute('admin', ['action' => 'browse', 'controller' => 'item']);
         }
 
         // Derive the query, removing limiting and sorting params.
@@ -233,7 +230,7 @@ class IndexController extends AbstractActionController
         //TODO: use api when read is implemented
         $team_id = $entityManager
             ->getRepository('Teams\Entity\TeamUser')
-            ->findOneBy(['is_current'=>true, 'user'=>$user_id])
+            ->findOneBy(['is_current' => true, 'user' => $user_id])
             ->getTeam()->getId();
 
         $form = $this->getForm(ConfirmForm::class);
@@ -241,13 +238,13 @@ class IndexController extends AbstractActionController
         if ($form->isValid()) {
             $this->jobDispatcher()->dispatch('Teams\Job\UpdateTeamResources', [
                 'action' => 'remove',
-                'teams' => [$team_id => $query]
+                'teams' => [$team_id => $query],
             ]);
             $this->messenger()->addSuccess('Removing items from team. This may take a while.'); // @translate
         } else {
             $this->messenger()->addFormErrors($form);
         }
-        return $this->redirect()->toRoute('admin', ['controller'=>'item-set']);
+        return $this->redirect()->toRoute('admin', ['controller' => 'item-set']);
     }
 
     public function changeCurrentTeamAction(int $user_id, int $team_id)
@@ -320,15 +317,15 @@ class IndexController extends AbstractActionController
         $em = $this->entityManager;
 
         $resources = [
-            'items'=> ['count' => 0, 'entity' => 'Item', 'team_entity' => 'TeamResource', 'fk' => 'resource'],
+            'items' => ['count' => 0, 'entity' => 'Item', 'team_entity' => 'TeamResource', 'fk' => 'resource'],
             'item sets' => ['count' => 0, 'entity' => 'ItemSet', 'team_entity' => 'TeamResource', 'fk' => 'resource'],
             'media' => ['count' => 0, 'entity' => 'Media', 'team_entity' => 'TeamResource', 'fk' => 'resource'],
             'resource templates' => ['count' => 0, 'entity' => 'ResourceTemplate', 'team_entity' => 'TeamResourceTemplate', 'fk' => 'resource_template'],
-            'sites' => ['count' => 0, 'entity' => 'Site', 'team_entity' => 'TeamSite', 'fk' => 'site']
+            'sites' => ['count' => 0, 'entity' => 'Site', 'team_entity' => 'TeamSite', 'fk' => 'site'],
         ];
 
         foreach ($resources as $key => $resource):
-        //I imagine this as like a subquery that gets the list of item ids
+            //I imagine this as like a subquery that gets the list of item ids
             $sub_query = $em->createQueryBuilder();
             $sub_query->select('r.id')
                 ->from('Omeka\Entity\\' . $resource['entity'], 'r');
@@ -347,7 +344,6 @@ class IndexController extends AbstractActionController
         endforeach;
 
         $view->setVariable('resources', $resources);
-
 
         $view->setVariable('response', $response);
 

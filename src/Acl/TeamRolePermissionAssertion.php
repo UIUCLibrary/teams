@@ -8,18 +8,17 @@ use Laminas\Permissions\Acl\Resource\GenericResource;
 use Laminas\Permissions\Acl\Role\RoleInterface;
 use Laminas\Authentication\AuthenticationService;
 use Doctrine\ORM\EntityManager;
-use Omeka\Api\Exception;
 use Omeka\Entity\EntityInterface;
 use Omeka\Mvc\Status;
 use Teams\Entity\TeamUser;
 
 /**
  * ACL assertion for team-based authorization.
- * 
+ *
  * This assertion enforces that users can only access resources that belong to their current team,
  * and that their role within that team permits the requested action. It handles various resource
  * types including Items, Sites, Media, and Team-specific entities.
- * 
+ *
  * The assertion is used with AssertionNegation in ACL deny rules, creating a pattern where
  * access is denied unless the assertion grants permission (double-negative pattern).
  */
@@ -33,7 +32,7 @@ class TeamRolePermissionAssertion implements AssertionInterface
         \Omeka\Entity\ItemSet::class,
         \Omeka\Entity\Media::class,
     ];
-    
+
     /**
      * Resource entity classes controlled by resource permissions.
      * Includes Items, ItemSets, Media, Assets, ResourceTemplates, and team resource entities.
@@ -48,7 +47,7 @@ class TeamRolePermissionAssertion implements AssertionInterface
         \Teams\Entity\TeamResource::class,
         \Teams\Entity\TeamAsset::class,
     ];
-    
+
     /**
      * Resource API adapter classes controlled by resource permissions.
      * Used by Module.php for configuring adapter-level ACL rules.
@@ -60,7 +59,7 @@ class TeamRolePermissionAssertion implements AssertionInterface
         \Omeka\Api\Adapter\AssetAdapter::class,
         \Omeka\Api\Adapter\ResourceTemplateAdapter::class,
     ];
-    
+
     /**
      * Site entity classes controlled by site permissions.
      * Used by Module.php for configuring entity-level ACL rules.
@@ -69,7 +68,7 @@ class TeamRolePermissionAssertion implements AssertionInterface
         \Omeka\Entity\Site::class,
         \Omeka\Entity\SitePage::class,
     ];
-    
+
     /**
      * Site API adapter classes controlled by site permissions.
      * Used by Module.php for configuring adapter-level ACL rules.
@@ -120,11 +119,10 @@ class TeamRolePermissionAssertion implements AssertionInterface
      */
     public function assert(
         Acl $acl,
-        RoleInterface $role = null,
-        ResourceInterface $resource = null,
+        ?RoleInterface $role = null,
+        ?ResourceInterface $resource = null,
         $privilege = null
-    ): bool
-    {
+    ): bool {
         $user = $this->auth->getIdentity();
         if (!$user) {
             return false;
@@ -140,18 +138,18 @@ class TeamRolePermissionAssertion implements AssertionInterface
 
         $teamUserRole = $teamUser->getRole();
         $resourceClass = $this->getResourceClass($resource);
-        
+
         // Get combined resource domains dynamically
         $resourceDomains = array_merge(self::RESOURCE_ENTITIES_FOR_ACL, self::RESOURCE_ADAPTERS_FOR_ACL);
         $siteResourceDomains = array_merge(self::SITE_ENTITIES_FOR_ACL, self::SITE_ADAPTERS_FOR_ACL);
-        
+
         // For 'create' actions, we only check if the user's role has permission,
         // as the resource doesn't belong to a team yet.
         if ($privilege == 'create') {
             if (in_array($resourceClass, $siteResourceDomains)) {
-                return (bool)$teamUserRole->getCanAddSitePages();
+                return (bool) $teamUserRole->getCanAddSitePages();
             } elseif (in_array($resourceClass, $resourceDomains)) {
-                return (bool)$teamUserRole->getCanAddItems();
+                return (bool) $teamUserRole->getCanAddItems();
             } else {
                 // Other resources are not part of this scope
                 return false;
@@ -161,10 +159,10 @@ class TeamRolePermissionAssertion implements AssertionInterface
         //In practice, batch operations are handled as a series of individual operations,
         //but the batch privileges are checked first and used to control certain form controls
         if (in_array($privilege, ['batch_delete', 'batch_delete_all'])) {
-            return (bool)$teamUserRole->getCanDeleteResources();
+            return (bool) $teamUserRole->getCanDeleteResources();
         }
         if (in_array($privilege, ['batch_update', 'batch_update_all'])) {
-            return (bool)$teamUserRole->getCanModifyResources();
+            return (bool) $teamUserRole->getCanModifyResources();
         }
 
         // For all other actions, check if the resource is in the user's current team
@@ -179,10 +177,10 @@ class TeamRolePermissionAssertion implements AssertionInterface
             switch ($privilege) {
                 case 'delete':
                 case 'batch_delete':
-                    $isAuthorized = (bool)$teamUserRole->getCanDeleteResources();
+                    $isAuthorized = (bool) $teamUserRole->getCanDeleteResources();
                     break;
                 case 'update':
-                    $isAuthorized = (bool)$teamUserRole->getCanModifyResources();
+                    $isAuthorized = (bool) $teamUserRole->getCanModifyResources();
                     break;
                 case 'read':
                 case 'search':
@@ -194,7 +192,7 @@ class TeamRolePermissionAssertion implements AssertionInterface
                 case 'delete':
                 case 'batch_delete':
                 case 'update':
-                    $isAuthorized = (bool)$teamUserRole->getCanAddSitePages();
+                    $isAuthorized = (bool) $teamUserRole->getCanAddSitePages();
                     break;
                 case 'read':
                     $isAuthorized = true;
@@ -208,19 +206,19 @@ class TeamRolePermissionAssertion implements AssertionInterface
                     $isAuthorized = false; // Only global admins can do this.
                     break;
                 case 'update':
-                    $isAuthorized = (bool)$teamUserRole->getCanAddUsers();
+                    $isAuthorized = (bool) $teamUserRole->getCanAddUsers();
                     break;
                 case 'read':
                     $isAuthorized = true;
                     break;
             }
         } elseif ($resourceClass == \Teams\Entity\TeamSite::class) {
-            $isAuthorized = ($privilege == 'read') ? true : (bool)$teamUserRole->getCanAddSitePages();
+            $isAuthorized = ($privilege == 'read') ? true : (bool) $teamUserRole->getCanAddSitePages();
         } elseif ($resourceClass == TeamUser::class) {
             switch ($privilege) {
                 case 'create':
                 case 'delete':
-                    $isAuthorized = (bool)$teamUserRole->getCanAddUsers();
+                    $isAuthorized = (bool) $teamUserRole->getCanAddUsers();
                     break;
                 case 'read':
                     $isAuthorized = true;
@@ -240,12 +238,12 @@ class TeamRolePermissionAssertion implements AssertionInterface
 
     /**
      * Check if a resource belongs to the user's current team.
-     * 
+     *
      * Returns false if:
      * - Resource is a GenericResource (only has class identifier, no entity data)
      * - Resource is not an EntityInterface (cannot access entity methods)
      * - Resource is not found in the team's resource associations
-     * 
+     *
      * Requires an entity instance to verify team membership because it needs to access
      * entity-specific methods like getId(), getSite(), getTeam(), and getResource().
      *
@@ -259,12 +257,12 @@ class TeamRolePermissionAssertion implements AssertionInterface
         if ($resource instanceof GenericResource) {
             return false;
         }
-        
+
         // Ensure we have an entity instance with required methods
         if (!$resource instanceof EntityInterface) {
             return false;
         }
-        
+
         $fk_id = $resource->getId();
         $team = $team_user->getTeam();
         $user = $team_user->getUser();
@@ -310,13 +308,13 @@ class TeamRolePermissionAssertion implements AssertionInterface
         }
         $team_resource = $this->entityManager->getRepository($teamsRepo)
             ->findOneBy($criteria);
-        
-        return (bool)$team_resource;
+
+        return (bool) $team_resource;
     }
 
     /**
      * Returns the class name of a resource, handling both entity instances and ACL resources.
-     * 
+     *
      * When the resource implements ResourceInterface (e.g., GenericResource), uses getResourceId()
      * to get the resource identifier (typically a class name).
      * For entity instances, returns the fully qualified class name.
@@ -330,7 +328,7 @@ class TeamRolePermissionAssertion implements AssertionInterface
         if ($resource instanceof ResourceInterface) {
             return $resource->getResourceId();
         }
-        
+
         // Otherwise, get the class name directly
         return get_class($resource);
     }

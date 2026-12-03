@@ -160,7 +160,7 @@ trait Fixtures
      */
     protected function createUser(string $role = 'editor', ?string $name = null): User
     {
-        $name = $name ?? $this->uniqueName('user');
+        $name ??= $this->uniqueName('user');
         $user = new User();
         $user->setEmail($name . '@example.com');
         $user->setName($name);
@@ -177,7 +177,7 @@ trait Fixtures
      */
     protected function createTeam(?string $name = null): TeamRepresentation
     {
-        $name = $name ?? $this->uniqueName('team');
+        $name ??= $this->uniqueName('team');
         return $this->api()->create('team', [
             'o:name' => $name,
             'o:description' => 'Fixture team ' . $name,
@@ -231,7 +231,7 @@ trait Fixtures
      */
     protected function createSite(array $teamIds = [], ?string $slug = null): SiteRepresentation
     {
-        $slug = $slug ?? $this->uniqueName('site');
+        $slug ??= $this->uniqueName('site');
         return $this->api()->create('sites', [
             'o:title' => 'Fixture site ' . $slug,
             'o:slug' => $slug,

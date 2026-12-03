@@ -7,7 +7,7 @@ use Teams\Acl\TeamRolePermissionAssertion;
 
 class AclRuleManagerFactory implements FactoryInterface
 {
-    public function __invoke(ContainerInterface $container, $requestedName, array $options = null)
+    public function __invoke(ContainerInterface $container, $requestedName, ?array $options = null)
     {
         $assertion = $container->get(TeamRolePermissionAssertion::class);
         return new AclRuleManager($assertion);

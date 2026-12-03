@@ -38,7 +38,7 @@ class AllUserSelect extends AbstractHelper
         if (!isset($spec['options']['empty_option'])) {
             $spec['options']['empty_option'] = 'Select user…'; // @translate
         }
-        $spec['options']['query'] = ['bypass_team_filter'=>true];
+        $spec['options']['query'] = ['bypass_team_filter' => true];
         $factory = new Factory($this->formElementManager);
         $element = $factory->createElement($spec);
         return $this->getView()->formSelect($element);

@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teams\Form;
 
 use Teams\Form\Element\UserSelect;

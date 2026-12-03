@@ -2,8 +2,6 @@
 namespace Teams\Api\Representation;
 
 use Omeka\Api\Representation\AbstractEntityRepresentation;
-use Omeka\Api\Representation\AbstractResourceEntityRepresentation;
-use Omeka\Api\Representation\UserRepresentation;
 
 //legacy from deciding how much of the module to expose to the API
 /**
@@ -11,8 +9,6 @@ use Omeka\Api\Representation\UserRepresentation;
  */
 class TeamRoleRepresentation extends AbstractEntityRepresentation
 {
-
-
     public function getControllerName()
     {
         return 'team-role';
@@ -22,7 +18,6 @@ class TeamRoleRepresentation extends AbstractEntityRepresentation
     {
         return 'o-module-teams:team-role';
     }
-
 
     public function getJsonLd()
     {
@@ -35,7 +30,7 @@ class TeamRoleRepresentation extends AbstractEntityRepresentation
             'can_add_itemsets' => $this->canAddItemsets(),
             'can_modify_resources' => $this->canModifyResources(),
             'can_delete_resources' => $this->canDeleteResources(),
-            'can_add_site_pages' => $this->canAddSitePages()
+            'can_add_site_pages' => $this->canAddSitePages(),
         ];
     }
 
@@ -94,8 +89,6 @@ class TeamRoleRepresentation extends AbstractEntityRepresentation
         return $this->resource->getCanAddSitePages();
     }
 
-
-
     public function resources()
     {
         $this->resource->getResources();
@@ -105,7 +98,5 @@ class TeamRoleRepresentation extends AbstractEntityRepresentation
     {
         return $this->resource->getId();
     }
-
-
 
 }

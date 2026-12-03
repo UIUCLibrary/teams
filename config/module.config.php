@@ -17,7 +17,7 @@ return [
                         'route' => 'admin/teams/roles',
                         'resource' => 'Teams\Controller\Add',
                     ],
-                ]
+                ],
             ],
         ],
         'AdminGlobal' => [
@@ -42,8 +42,8 @@ return [
     ],
     'permissions' => [
         'acl_resources' => [
-//            Entity\TeamUser::class,
-//            Entity\TeamResource::class,
+            //            Entity\TeamUser::class,
+            //            Entity\TeamResource::class,
             Controller\AddController::class,
             Controller\IndexController::class,
             Controller\DeleteController::class,
@@ -64,7 +64,7 @@ return [
     'view_manager' => [
         'template_path_stack' => [
             __DIR__ . '/../view',
-        ]
+        ],
     ],
     'entity_manager' => [
         'mapping_classes_paths' => [
@@ -102,19 +102,18 @@ return [
             Form\Element\ResourceTemplateTeamsSelect::class => Service\Form\Element\ResourceTemplateTeamsSelectFactory::class,
         ],
     ],
-    'view_helpers' =>[
+    'view_helpers' => [
         'invokables' => [
             'addTeam' => 'Teams\View\Helper\AddTeam',
             'bypassTeamsSelector' => 'Teams\View\Helper\BypassTeamsSortSelector',
             'allUserSelector' => 'Teams\View\Helper\AllUserSelector',
 
-
         ],
         'factories' => [
             'roleAuth' => Service\ViewHelper\RoleAuthFactory::class,
-            'allUserSelect'  => Service\ViewHelper\AllUserSelectFactory::class,
+            'allUserSelect' => Service\ViewHelper\AllUserSelectFactory::class,
             'teamSiteUsers' => Service\ViewHelper\TeamSiteUsersFactory::class,
-        ]
+        ],
     ],
     'controllers' => [
         'factories' => [
@@ -123,17 +122,17 @@ return [
             'Teams\Controller\Add' => 'Teams\Service\AddControllerFactory',
             'Teams\Controller\Update' => 'Teams\Service\UpdateControllerFactory',
             'Teams\Controller\Trash' => 'Teams\Service\TrashControllerFactory',
-        ]
+        ],
     ],
     'controller_plugins' => [
         'factories' => [
-            'teamAuth' => Service\ControllerPlugin\TeamAuthFactory::class
-        ]
+            'teamAuth' => Service\ControllerPlugin\TeamAuthFactory::class,
+        ],
     ],
     'router' => [
         // Open configuration for all possible routes
         'routes' => [
-            'admin' =>[
+            'admin' => [
                 'child_routes' => [
                     'teams' => [
                         'type' => Literal::class,
@@ -155,8 +154,8 @@ return [
                                         'action' => 'teamDetail',
                                     ],
                                     'constraints' => [
-                                        'id' => '[1-9]\d*'
-                                    ]
+                                        'id' => '[1-9]\d*',
+                                    ],
                                 ],
                                 'may_terminate' => true,
                                 'child_routes' => [
@@ -184,7 +183,7 @@ return [
                                         ],
                                     ],
 
-                                ]
+                                ],
                             ],
                             'add' => [
                                 'type' => 'Literal',
@@ -193,10 +192,10 @@ return [
                                     'defaults' => [
                                         //TODO change to correct controller when complete
                                         'controller' => 'Add',
-                                        'action' => 'teamAdd'
-                                    ]
+                                        'action' => 'teamAdd',
+                                    ],
 
-                                ]
+                                ],
                             ],
                             'roles' => [
                                 'type' => Literal::class,
@@ -206,7 +205,7 @@ return [
                                         '__NAMESPACE__' => 'Teams\Controller',
                                         'controller' => 'Index',
                                         'action' => 'roleIndex',
-                                    ]
+                                    ],
                                 ],
                                 'may_terminate' => true,
                                 'child_routes' => [
@@ -218,8 +217,8 @@ return [
                                                 'action' => 'roleDetail',
                                             ],
                                             'constraints' => [
-                                                'id' => '[1-9]\d*'
-                                            ]
+                                                'id' => '[1-9]\d*',
+                                            ],
                                         ],
                                         'may_terminate' => true,
                                         'child_routes' => [
@@ -247,7 +246,7 @@ return [
                                                 ],
                                             ],
 
-                                        ]
+                                        ],
                                     ],
                                     'add' => [
                                         'type' => 'Literal',
@@ -256,10 +255,10 @@ return [
                                             'defaults' => [
                                                 //TODO change to correct controller when complete
                                                 'controller' => 'Add',
-                                                'action' => 'roleAdd'
-                                            ]
+                                                'action' => 'roleAdd',
+                                            ],
 
-                                        ]
+                                        ],
                                     ],
                                     'roles' => [
                                         'type' => Literal::class,
@@ -269,7 +268,7 @@ return [
                                                 '__NAMESPACE__' => 'Teams\Controller',
                                                 'controller' => 'Index',
                                                 'action' => 'roleIndex',
-                                            ]
+                                            ],
                                         ],
                                     ],
                                 ],
@@ -281,9 +280,9 @@ return [
                                     'route' => '/current',
                                     'defaults' => [
                                         'controller' => 'Update',
-                                        'action' => 'currentTeam'
-                                    ]
-                                ]
+                                        'action' => 'currentTeam',
+                                    ],
+                                ],
                             ],
                             'all' => [
                                 'type' => Literal::class,
@@ -291,65 +290,65 @@ return [
                                     'route' => '/all',
                                     'defaults' => [
                                         'controller' => 'Index',
-                                        'action' => 'all'
-                                    ]
-                                ]
+                                        'action' => 'all',
+                                    ],
+                                ],
                             ],
                         ],
                     ],
                     //need to make a route for the resource page because there are no events inside the view
-//                    'site' => [
-//                        'type' => \Laminas\Router\Http\Literal::class,
-//                        'options' => [
-//                            'route' => '/site',
-//                            'defaults' => [
-//                                '__NAMESPACE__' => 'Omeka\Controller\SiteAdmin',
-//                                '__SITEADMIN__' => true,
-//                                'controller' => 'Index',
-//                                'action' => 'index',
-//                            ],
-//                        ],
-//                        'may_terminate' => true,
-//                        'child_routes' => [
-//                            'slug' => [
-//                                'type' => \Laminas\Router\Http\Segment::class,
-//                                'options' => [
-//                                    'route' => '/s/:site-slug',
-//                                    'constraints' => [
-//                                        'site-slug' => '[a-zA-Z0-9_-]+',
-//                                    ],
-//                                    'defaults' => [
-//                                        'action' => 'edit',
-//                                    ],
-//                                ],
-//                                'may_terminate' => true,
-//
-//                                //this is the child route for the new site resources page
-//                                'child_routes' => [
-//                                    'resources' => [
-//                                        'type' => \Laminas\Router\Http\Literal::class,
-//                                        'options' => [
-//                                            'route' => '/resources',
-//                                            'defaults' => [
-//                                                '__NAMESPACE__' => 'Teams\Controller',
-//                                                'controller' => 'Index',
-//                                                'action' => 'resources',
-//                                            ],
-//                                        ],
-//                                    ],
-//                                ],
-//                            ],
-//                            'add' => [
-//                                'type' => \Laminas\Router\Http\Literal::class,
-//                                'options' => [
-//                                    'route' => '/add',
-//                                    'defaults' => [
-//                                        'action' => 'add',
-//                                    ],
-//                                ],
-//                            ],
-//                        ],
-//                    ],
+                    //                    'site' => [
+                    //                        'type' => \Laminas\Router\Http\Literal::class,
+                    //                        'options' => [
+                    //                            'route' => '/site',
+                    //                            'defaults' => [
+                    //                                '__NAMESPACE__' => 'Omeka\Controller\SiteAdmin',
+                    //                                '__SITEADMIN__' => true,
+                    //                                'controller' => 'Index',
+                    //                                'action' => 'index',
+                    //                            ],
+                    //                        ],
+                    //                        'may_terminate' => true,
+                    //                        'child_routes' => [
+                    //                            'slug' => [
+                    //                                'type' => \Laminas\Router\Http\Segment::class,
+                    //                                'options' => [
+                    //                                    'route' => '/s/:site-slug',
+                    //                                    'constraints' => [
+                    //                                        'site-slug' => '[a-zA-Z0-9_-]+',
+                    //                                    ],
+                    //                                    'defaults' => [
+                    //                                        'action' => 'edit',
+                    //                                    ],
+                    //                                ],
+                    //                                'may_terminate' => true,
+                    //
+                    //                                //this is the child route for the new site resources page
+                    //                                'child_routes' => [
+                    //                                    'resources' => [
+                    //                                        'type' => \Laminas\Router\Http\Literal::class,
+                    //                                        'options' => [
+                    //                                            'route' => '/resources',
+                    //                                            'defaults' => [
+                    //                                                '__NAMESPACE__' => 'Teams\Controller',
+                    //                                                'controller' => 'Index',
+                    //                                                'action' => 'resources',
+                    //                                            ],
+                    //                                        ],
+                    //                                    ],
+                    //                                ],
+                    //                            ],
+                    //                            'add' => [
+                    //                                'type' => \Laminas\Router\Http\Literal::class,
+                    //                                'options' => [
+                    //                                    'route' => '/add',
+                    //                                    'defaults' => [
+                    //                                        'action' => 'add',
+                    //                                    ],
+                    //                                ],
+                    //                            ],
+                    //                        ],
+                    //                    ],
 
                     //TODO: move this out of the index controller
                     'del' => [
@@ -363,9 +362,9 @@ return [
                                 'action' => 'delete',
                             ],
                         ],
-                        ],
+                    ],
                     //TODO: move this out of the index controller
-                    'batch_del'  => [
+                    'batch_del' => [
                         'type' => Literal::class,
                         'options' => [
                             'route' => '/item/batch-delete',
@@ -391,21 +390,21 @@ return [
                     ],
 
                     //this might be a cleaner route
-//                    'perm_del'  => [
-//                        'type' => Segment::class,
-//                        'options' => [
-//                            'route' => '/item/:id/perm-delete-confirm',
-//                            'defaults' => [
-//                                '__NAMESPACE__' => 'Teams\Controller',
-//                                //need to make a anew action for the delete function?
-//                                'controller' => 'Delete',
-//                                'action' => 'perm-delete',
-//                            ],
-//                            'constraints' => [
-//                                'id' => '\d+',
-//                            ],
-//                        ],
-//                    ],
+                    //                    'perm_del'  => [
+                    //                        'type' => Segment::class,
+                    //                        'options' => [
+                    //                            'route' => '/item/:id/perm-delete-confirm',
+                    //                            'defaults' => [
+                    //                                '__NAMESPACE__' => 'Teams\Controller',
+                    //                                //need to make a anew action for the delete function?
+                    //                                'controller' => 'Delete',
+                    //                                'action' => 'perm-delete',
+                    //                            ],
+                    //                            'constraints' => [
+                    //                                'id' => '\d+',
+                    //                            ],
+                    //                        ],
+                    //                    ],
                     'trash' => [
                         'type' => Segment::class,
                         'options' => [
@@ -414,10 +413,10 @@ return [
                                 '__NAMESPACE__' => 'Teams\Controller',
                                 'controller' => 'Trash',
                                 'action' => 'index',
-                                ],
+                            ],
                         ],
 
-                    ]
+                    ],
                 ],
             ],
         ],

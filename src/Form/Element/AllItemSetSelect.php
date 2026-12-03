@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teams\Form\Element;
 
 class AllItemSetSelect extends TeamSelect
@@ -17,7 +16,7 @@ class AllItemSetSelect extends TeamSelect
         //            ->get('Omeka\AuthenticationService')->getIdentity(); $user_id = identity->getId();
         $em = $this->getEntityManager();
         $api = $this->getApiManager();
-        $item_sets = $api->search('item_sets', ['bypass_team_filter'=>true])->getContent();
+        $item_sets = $api->search('item_sets', ['bypass_team_filter' => true])->getContent();
         //this is set to display the teams for the current user. This works in many contexts for
         //normal users, but not for admins doing maintenance or adding new users to a team
         foreach ($item_sets as $item_set):
@@ -26,11 +25,10 @@ class AllItemSetSelect extends TeamSelect
             } else {
                 $owner = 'No One';
             }
-        $item_set_name = $item_set->displayTitle() . ' (' . $owner . ')';
-        $item_set_id = $item_set->id();
-        $valueOptions[$item_set_id] = $item_set_name;
+            $item_set_name = $item_set->displayTitle() . ' (' . $owner . ')';
+            $item_set_id = $item_set->id();
+            $valueOptions[$item_set_id] = $item_set_name;
         endforeach;
-
 
         $prependValueOptions = $this->getOption('prepend_value_options');
         if (is_array($prependValueOptions)) {

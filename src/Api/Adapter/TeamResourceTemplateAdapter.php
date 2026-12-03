@@ -2,10 +2,8 @@
 namespace Teams\Api\Adapter;
 
 use Doctrine\ORM\QueryBuilder;
-use Doctrine\ORM\Tools\Pagination\Paginator;
 use Laminas\EventManager\Event;
 use Omeka\Api\Adapter\AbstractAdapter;
-use Omeka\Api\Adapter\AbstractEntityAdapter;
 use Omeka\Api\Exception;
 use Omeka\Api\Request;
 use Omeka\Api\Response;
@@ -14,7 +12,6 @@ use Omeka\Entity\ResourceTemplate;
 use Omeka\Stdlib\ErrorStore;
 use Omeka\Stdlib\Message;
 use Teams\Entity\Team;
-use Teams\Entity\TeamResource;
 use Teams\Entity\TeamResourceTemplate;
 use Teams\Api\Representation\TeamResourceTemplateRepresentation;
 
@@ -30,8 +27,6 @@ class TeamResourceTemplateAdapter extends AbstractTeamEntityAdapter
         'resource_template' => 'resource_template',
         'team' => 'team',
     ];
-
-
 
     public function getResourceName()
     {
@@ -77,7 +72,8 @@ class TeamResourceTemplateAdapter extends AbstractTeamEntityAdapter
             $qb->andWhere($qb->expr()->eq(
                 'omeka_root' . '.' . 'resource_template',
                 $this->createNamedParameter($qb, $query['resource-template'])
-            ));        }
+            ));
+        }
 
     }
 
@@ -102,7 +98,6 @@ class TeamResourceTemplateAdapter extends AbstractTeamEntityAdapter
             }
         }
     }
-
 
     public function read(Request $request)
     {
@@ -145,9 +140,9 @@ class TeamResourceTemplateAdapter extends AbstractTeamEntityAdapter
         }
     }
 
-        public function create(Request $request)
+    public function create(Request $request)
     {
-        if ($request->getValue('batch')){
+        if ($request->getValue('batch')) {
             $this->batchCreate($request);
         }
 
@@ -158,12 +153,12 @@ class TeamResourceTemplateAdapter extends AbstractTeamEntityAdapter
         $team = $request->getValue('team');
         $resource = $request->getValue('resource-template');
         $this->teamAuthority($request, $request->getValue('team'), $user);
-        if (!$this->resourceAuthority($request->getValue('resource'),$user)){
+        if (!$this->resourceAuthority($request->getValue('resource'), $user)) {
             throw new Exception\PermissionDeniedException('Permission denied for the current user to add this resource to a team.'
             );
         }
-        $teamEntity = $this->getEntityManager()->getRepository('Teams\Entity\Team')->findOneBy(['id'=>$team]);
-        $resourceEntity = $this->getEntityManager()->getRepository('Omeka\Entity\ResourceTemplate')->findOneBy(['id'=>$resource]);
+        $teamEntity = $this->getEntityManager()->getRepository('Teams\Entity\Team')->findOneBy(['id' => $team]);
+        $resourceEntity = $this->getEntityManager()->getRepository('Omeka\Entity\ResourceTemplate')->findOneBy(['id' => $resource]);
         $teamResource = new TeamResourceTemplate($teamEntity, $resourceEntity);
         $this->getEntityManager()->persist($teamResource);
         if ($request->getOption('flushEntityManager', true)) {
@@ -173,7 +168,6 @@ class TeamResourceTemplateAdapter extends AbstractTeamEntityAdapter
             $this->getEntityManager()->refresh($teamResource);
         }
         return new Response($teamResource);
-
 
     }
 
@@ -208,7 +202,7 @@ class TeamResourceTemplateAdapter extends AbstractTeamEntityAdapter
 
     public function deleteEntity(Request $request): EntityInterface
     {
-        $entity = $this->findEntity(['team'=>$request->getValue('team'), 'resource_template' => $request->getValue('resource-template')]);
+        $entity = $this->findEntity(['team' => $request->getValue('team'), 'resource_template' => $request->getValue('resource-template')]);
         $user = $this->getServiceLocator()->get('Omeka\AuthenticationService')->getIdentity();
 
         $this->validateRequest($request, new ErrorStore());
@@ -223,7 +217,6 @@ class TeamResourceTemplateAdapter extends AbstractTeamEntityAdapter
         $this->getEntityManager()->remove($entity);
         return $entity;
     }
-
 
     public function getMappedEntityClass()
     {
@@ -240,7 +233,6 @@ class TeamResourceTemplateAdapter extends AbstractTeamEntityAdapter
     {
         return 'resource_template';
     }
-
 
     public function getEntityClass()
     {

@@ -2,7 +2,6 @@
 
 namespace Teams\Form\Element;
 
-
 use Omeka\Api\Manager as ApiManager;
 
 class ItemSetTeamSelect extends AbstractGroupBySelect
@@ -48,7 +47,7 @@ class ItemSetTeamSelect extends AbstractGroupBySelect
      */
     public function getFK()
     {
-       return 'resource';
+        return 'resource';
     }
 
     /**
@@ -56,6 +55,6 @@ class ItemSetTeamSelect extends AbstractGroupBySelect
      */
     public function getValueLabel($resource)
     {
-       return $resource->title();
+        return $resource->title();
     }
 }

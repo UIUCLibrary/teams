@@ -11,16 +11,16 @@ use Omeka\Entity\Resource;
  *
  * @Entity
  */
-  class TeamResource extends AbstractEntity
+class TeamResource extends AbstractEntity
 {
-//
-//     /**
-//      * @var int
-//      * @Id
-//      * @Column(type="integer")
-//      * @GeneratedValue
-//      */
-//     protected $id;
+    //
+    //     /**
+    //      * @var int
+    //      * @Id
+    //      * @Column(type="integer")
+    //      * @GeneratedValue
+    //      */
+    //     protected $id;
     /**
      * @Id
      * @var Team
@@ -74,14 +74,13 @@ use Omeka\Entity\Resource;
         ]);
     }
 
-
-     /**
-      * @inheritDoc
-      */
-     public function getResourceName()
-     {
-         // TODO: Implement getResourceName() method.
-     }
+    /**
+     * @inheritDoc
+     */
+    public function getResourceName()
+    {
+        // TODO: Implement getResourceName() method.
+    }
 
     /**
      * @inheritDoc
@@ -90,7 +89,7 @@ use Omeka\Entity\Resource;
     {
         return [
             'team' => $this->getTeam()->getId(),
-            'resource' => $this->getResource()->getId()
+            'resource' => $this->getResource()->getId(),
         ];
     }
 }

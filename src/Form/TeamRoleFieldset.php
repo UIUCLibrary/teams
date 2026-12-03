@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teams\Form;
 
 use Laminas\Form\Fieldset;
@@ -29,17 +28,16 @@ class TeamRoleFieldset extends Fieldset
             ],
         ]);
 
-
         $this->add([
-            'name'=> 'comment',
+            'name' => 'comment',
             'type' => 'Text',
             'options' => [
-                'label' => 'Role Description'
+                'label' => 'Role Description',
             ],
             'attributes' => [
                 'id' => 'comment',
-                'required' => false
-            ]
+                'required' => false,
+            ],
         ]);
 
         $this->add([
@@ -53,7 +51,7 @@ class TeamRoleFieldset extends Fieldset
             ],
             'attributes' => [
                 'id' => 'can_add_users',
-            ]
+            ],
         ]);
 
         $this->add([
@@ -66,24 +64,24 @@ class TeamRoleFieldset extends Fieldset
                 ],
             ],
             'attributes' => [
-                'id' => 'can_add_items'
-            ]
+                'id' => 'can_add_items',
+            ],
         ]);
 
-//        $this->add([
-//            'name' => 'can_add_itemsets',
-//            'type' => 'Checkbox',
-//            'options' => [
-//                'label' => '<strong class="o-icon-item-sets"> <strike>Can add itemsets to team repository</strike> Disabled</strong>',
-//                'label_options' => [
-//                    'disable_html_escape' => true,
-//                ],
-//            ],
-//            'attributes' => [
-//                'id' => 'can_add_itemsets',
-//                'disabled' => 'disabled'
-//            ]
-//        ]);
+        //        $this->add([
+        //            'name' => 'can_add_itemsets',
+        //            'type' => 'Checkbox',
+        //            'options' => [
+        //                'label' => '<strong class="o-icon-item-sets"> <strike>Can add itemsets to team repository</strike> Disabled</strong>',
+        //                'label_options' => [
+        //                    'disable_html_escape' => true,
+        //                ],
+        //            ],
+        //            'attributes' => [
+        //                'id' => 'can_add_itemsets',
+        //                'disabled' => 'disabled'
+        //            ]
+        //        ]);
 
         $this->add([
             'name' => 'can_modify_resources',
@@ -95,8 +93,8 @@ class TeamRoleFieldset extends Fieldset
                 ],
             ],
             'attributes' => [
-                'id' => 'can_modify_resources'
-            ]
+                'id' => 'can_modify_resources',
+            ],
         ]);
 
         $this->add([
@@ -109,8 +107,8 @@ class TeamRoleFieldset extends Fieldset
                 ],
             ],
             'attributes' => [
-                'id' => 'can_delete_resources'
-            ]
+                'id' => 'can_delete_resources',
+            ],
         ]);
 
         $this->add([
@@ -123,8 +121,8 @@ class TeamRoleFieldset extends Fieldset
                 ],
             ],
             'attributes' => [
-                'id' => 'can_add_site_pages'
-            ]
+                'id' => 'can_add_site_pages',
+            ],
         ]);
     }
 

@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teams\Api\Representation;
 
 use Omeka\Api\Representation\AbstractEntityRepresentation;
@@ -22,8 +21,6 @@ class TeamResourceRepresentation extends AbstractEntityRepresentation
         ];
     }
 
-
-
     public function team()
     {
         return $this->resource->getTeam()->getId();
@@ -41,6 +38,6 @@ class TeamResourceRepresentation extends AbstractEntityRepresentation
 
     public function joinResourceName(): string
     {
-        return$this->resource->getResource()->getResourceName();
+        return $this->resource->getResource()->getResourceName();
     }
 }

@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teams\Form;
 
 use Laminas\Form\Form;
@@ -13,7 +12,6 @@ class TeamRoleForm extends Form
             'name' => 'role',
             'type' => TeamRoleFieldset::class,
         ]);
-
 
         $this->add([
             'type' => 'submit',

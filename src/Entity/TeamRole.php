@@ -2,7 +2,6 @@
 namespace Teams\Entity;
 
 use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\GeneratedValue;
@@ -13,7 +12,6 @@ use phpDocumentor\Reflection\Types\Boolean;
 use Laminas\Form\Annotation\Name;
 
 /**
- *
  * @Entity
  */
 class TeamRole extends AbstractEntity
@@ -110,7 +108,7 @@ class TeamRole extends AbstractEntity
         return $this->can_add_users;
     }
 
-    public function setCanAddUsers( $bool)
+    public function setCanAddUsers($bool)
     {
         $this->can_add_users = $bool;
     }
@@ -120,7 +118,7 @@ class TeamRole extends AbstractEntity
         return $this->can_add_items;
     }
 
-    public function setCanAddItems( $bool)
+    public function setCanAddItems($bool)
     {
         $this->can_add_items = $bool;
     }
@@ -130,7 +128,7 @@ class TeamRole extends AbstractEntity
         return $this->can_add_itemsets;
     }
 
-    public function setCanAddItemsets( $bool)
+    public function setCanAddItemsets($bool)
     {
         $this->can_add_itemsets = $bool;
     }
@@ -140,7 +138,7 @@ class TeamRole extends AbstractEntity
         return $this->can_modify_resources;
     }
 
-    public function setCanModifyResources( $bool)
+    public function setCanModifyResources($bool)
     {
         $this->can_modify_resources = $bool;
     }
@@ -150,7 +148,7 @@ class TeamRole extends AbstractEntity
         return $this->can_delete_resources;
     }
 
-    public function setCanDeleteResources( $bool)
+    public function setCanDeleteResources($bool)
     {
         $this->can_delete_resources = $bool;
     }
@@ -160,7 +158,7 @@ class TeamRole extends AbstractEntity
         return $this->can_add_site_pages;
     }
 
-    public function setCanAddSitePages( $bool)
+    public function setCanAddSitePages($bool)
     {
         $this->can_add_site_pages = $bool;
     }
@@ -170,4 +168,3 @@ class TeamRole extends AbstractEntity
         return $this->team_users;
     }
 }
-
