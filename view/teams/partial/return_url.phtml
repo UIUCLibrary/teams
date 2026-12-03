@@ -1,1 +1,1 @@
-<input type="hidden" value="<?php echo $_SERVER["REQUEST_URI"]; ?>" name="return_url">
+<input type="hidden" value="<?php echo $this->escapeHtmlAttr($this->url(null, [], ['query' => $this->params()->fromQuery()], true)); ?>" name="return_url">

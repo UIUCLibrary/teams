@@ -128,7 +128,24 @@ class UpdateController extends AbstractActionController
                 $this->messenger()->addError("Team not found");
             }
 
-            return $this->redirect()->toUrl($data['return_url']);
+            return $this->redirect()->toUrl($this->localReturnUrl($data['return_url'] ?? null));
         }
+    }
+
+    /**
+     * Returns the submitted return URL if it is a path on this site.
+     *
+     * Anything else (absolute, protocol-relative, or scheme URLs) would make
+     * this action an open redirect, so it falls back to the admin dashboard.
+     *
+     * @param mixed $returnUrl
+     * @return string
+     */
+    private function localReturnUrl($returnUrl): string
+    {
+        if (is_string($returnUrl) && preg_match('~^/(?![/\\\\])~', $returnUrl)) {
+            return $returnUrl;
+        }
+        return $this->url()->fromRoute('admin');
     }
 }
