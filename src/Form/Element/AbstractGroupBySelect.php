@@ -77,6 +77,7 @@ abstract class AbstractGroupBySelect extends Select
                 $resourceReps = $callback($resourceReps);
             }
 
+            $valueOptions = [];
             if ($this->getOption('disable_group_by')) {
                 // Group alphabetically by resource label without grouping by owner.
                 $resources = [];
@@ -103,21 +104,20 @@ abstract class AbstractGroupBySelect extends Select
                         'Invalid team id.',
                     );
                 }
-                $groups["In team {$team->name()}"]['label'] = sprintf('In team %s', $team->name());
-                $groups["In team {$team->name()}"]['resources'] = [];
-                $groups["Not in team {$team->name()}"]['label'] = "Not in team";
-                $groups["Not in team {$team->name()}"]['resources'] = [];
-                $groups["Added to team"]['label'] = sprintf('Added to team %s', $team->name());
-                $groups["Added to team"]['resources'] = [];
-                $groups["Removed from team"]['label'] = sprintf('Removed from team %s', $team->name());
-                $groups["Removed from team"]['resources'] = [];
+                $teamName = $team->name();
+                $groups = [
+                    "In team {$teamName}" => ['label' => sprintf('In team %s', $teamName), 'resources' => []],
+                    "Not in team {$teamName}" => ['label' => "Not in team", 'resources' => []],
+                    "Added to team" => ['label' => sprintf('Added to team %s', $teamName), 'resources' => []],
+                    "Removed from team" => ['label' => sprintf('Removed from team %s', $teamName), 'resources' => []],
+                ];
                 $teamResourceTemplates = $this->apiManager->search($this->getTeamResourceName(), ['team' => $team->id()], ['returnScalar' => $this->getFK()])->getContent();
                 foreach ($resourceReps as $resource) {
 
                     if (in_array($resource->id(), $teamResourceTemplates)) {
-                        $groups["In team {$team->name()}"]['resources'][] = $resource;
+                        $groups["In team {$teamName}"]['resources'][] = $resource;
                     } else {
-                        $groups["Not in team {$team->name()}"]['resources'][] = $resource;
+                        $groups["Not in team {$teamName}"]['resources'][] = $resource;
                     }
                 }
                 ksort($groups);
@@ -127,9 +127,6 @@ abstract class AbstractGroupBySelect extends Select
                     $options = [];
                     foreach ($group['resources'] as $resource) {
                         $options[$resource->id()] = $this->getValueLabel($resource);
-                        if (!$options) {
-                            continue;
-                        }
                     }
                     $label = $group['label'];
                     $valueOptions[] = ['label' => $label, 'options' => $options];

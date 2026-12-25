@@ -913,24 +913,6 @@ parameters:
 			path: src/Entity/TeamRole.php
 
 		-
-			message: '#^Empty array passed to foreach\.$#'
-			identifier: foreach.emptyArray
-			count: 1
-			path: src/Form/Element/AbstractGroupBySelect.php
-
-		-
-			message: '#^Negated boolean expression is always false\.$#'
-			identifier: booleanNot.alwaysFalse
-			count: 1
-			path: src/Form/Element/AbstractGroupBySelect.php
-
-		-
-			message: '#^Variable \$valueOptions might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: src/Form/Element/AbstractGroupBySelect.php
-
-		-
 			message: '#^Method Teams\\Form\\Element\\AllSiteSelect\:\:setValueOptions\(\) should return \$this\(Teams\\Form\\Element\\AllSiteSelect\) but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
