@@ -10,11 +10,13 @@ use Omeka\Api\Manager as ApiManager;
 use Omeka\Api\Representation\ItemRepresentation;
 use Omeka\Api\Representation\SiteRepresentation;
 use Omeka\Authentication\Storage\DoctrineWrapper;
+use Omeka\Entity\Asset;
 use Omeka\Entity\Resource;
 use Omeka\Entity\User;
 use Teams\Api\Representation\TeamRepresentation;
 use Teams\Api\Representation\TeamRoleRepresentation;
 use Teams\Entity\Team;
+use Teams\Entity\TeamAsset;
 use Teams\Entity\TeamResource;
 use Teams\Entity\TeamUser;
 use Teams\Service\CoreProjectionSync;
@@ -275,6 +277,64 @@ trait Fixtures
         }
         $entityManager->flush();
         $this->applyProjection();
+    }
+
+    /**
+     * Creates a core Omeka asset directly with the entity manager.
+     *
+     * @param string|null $name
+     * @return Asset
+     */
+    protected function createAsset(?string $name = null): Asset
+    {
+        $name ??= $this->uniqueName('asset');
+        $asset = new Asset();
+        $asset->setName($name);
+        $asset->setMediaType('image/png');
+        $asset->setStorageId($this->uniqueName('storage'));
+        $asset->setExtension('png');
+        $this->entityManager()->persist($asset);
+        $this->entityManager()->flush();
+        return $asset;
+    }
+
+    /**
+     * Records an asset as belonging to teams by persisting team_asset rows.
+     *
+     * @param int $assetId
+     * @param int[] $teamIds
+     */
+    protected function addAssetToTeams(int $assetId, array $teamIds): void
+    {
+        if (!$teamIds) {
+            return;
+        }
+        $entityManager = $this->entityManager();
+        $asset = $entityManager->find(Asset::class, $assetId);
+        foreach ($teamIds as $teamId) {
+            $entityManager->persist(new TeamAsset($entityManager->find(Team::class, $teamId), $asset));
+        }
+        $entityManager->flush();
+    }
+
+    /**
+     * Counts team_asset rows for an asset, optionally limited to one team.
+     *
+     * @param int $assetId
+     * @param int|null $teamId
+     */
+    protected function countTeamAssets(int $assetId, ?int $teamId = null): int
+    {
+        if ($teamId === null) {
+            return (int) $this->connection()->fetchOne(
+                'SELECT COUNT(*) FROM team_asset WHERE asset_id = ?',
+                [$assetId]
+            );
+        }
+        return (int) $this->connection()->fetchOne(
+            'SELECT COUNT(*) FROM team_asset WHERE asset_id = ? AND team_id = ?',
+            [$assetId, $teamId]
+        );
     }
 
     /**
