@@ -13,7 +13,7 @@ use Omeka\Api\Manager as ApiManager;
  * properly injected (avoiding the deprecated getServiceLocator() call).
  * All reads go through the Omeka API, with bypass_team_filter set so that
  * this admin-only report is never restricted by the current user's active
- * team, matching the pattern used by Teams\Service\SitePermissionManager.
+ * team, matching the rule Teams\Service\CoreProjectionSync applies.
  */
 class TeamSiteUsers extends AbstractHelper
 {

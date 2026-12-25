@@ -33,7 +33,7 @@ parameters:
 		-
 			message: '#^Cannot call method get\(\) on object\|string\.$#'
 			identifier: method.nonObject
-			count: 7
+			count: 6
 			path: Module.php
 
 		-

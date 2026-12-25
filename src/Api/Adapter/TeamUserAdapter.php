@@ -8,7 +8,6 @@ use Omeka\Api\Exception;
 use Omeka\Entity\User;
 use Teams\Api\Representation\TeamUserRepresentation;
 use Teams\Entity\TeamRole;
-use Teams\Service\SitePermissionManager;
 use Teams\Entity\TeamUser;
 use Omeka\Api\Request;
 use Omeka\Entity\EntityInterface;
@@ -176,13 +175,6 @@ class TeamUserAdapter extends AbstractTeamEntityAdapter
             $this->getEntityManager()->refresh($teamResource);
         }
 
-        // Sync Omeka site permissions for the user now that the TeamUser row exists.
-        $this->getServiceLocator()->get(SitePermissionManager::class)
-            ->syncSitePermissionsForUser(
-                $teamResource->getUser()->getId(),
-                $teamResource->getTeam()->getId()
-            );
-
         return new Response($teamResource);
     }
 
@@ -193,19 +185,7 @@ class TeamUserAdapter extends AbstractTeamEntityAdapter
 
     public function update(Request $request)
     {
-        $response = parent::update($request);
-
-        // Re-sync site permissions in case the role changed.
-        $teamUser = $response->getContent();
-        if ($teamUser instanceof TeamUser) {
-            $this->getServiceLocator()->get(SitePermissionManager::class)
-                ->syncSitePermissionsForUser(
-                    $teamUser->getUser()->getId(),
-                    $teamUser->getTeam()->getId()
-                );
-        }
-
-        return $response;
+        return parent::update($request);
     }
 
     public function batchUpdate(Request $request)
@@ -226,17 +206,7 @@ class TeamUserAdapter extends AbstractTeamEntityAdapter
                 $id['team'], $id['user']
             ));
         }
-        $userId = $entity->getUser()->getId();
-        $teamId = $entity->getTeam()->getId();
-
-        $response = parent::delete($request);
-
-        // Remove Omeka site permissions for the user now that they are no
-        // longer a member of this team.
-        $this->getServiceLocator()->get(SitePermissionManager::class)
-            ->removeSitePermissionsForUser($userId, $teamId);
-
-        return $response;
+        return parent::delete($request);
     }
 
     public function batchDelete(Request $request)

@@ -12,6 +12,7 @@ use Omeka\Mvc\Application as OmekaApplication;
 use Omeka\Settings\AbstractSettings;
 use Omeka\Test\DbTestCase as OmekaDbTestCase;
 use Omeka\Test\TestCase;
+use Teams\Service\CoreProjectionSync;
 
 /**
  * Base class for tests that run against the real Omeka application and
@@ -40,6 +41,9 @@ abstract class DbTestCase extends TestCase
 
     public function tearDown(): void
     {
+        $projection = $this->getServiceLocator()->get(CoreProjectionSync::class);
+        $pending = $projection->hasPending();
+        $projection->discardPending();
         $this->logout();
         $entityManager = $this->entityManager();
         $connection = $this->connection();
@@ -47,6 +51,10 @@ abstract class DbTestCase extends TestCase
             $connection->rollBack();
         }
         $this->resetSettingsCaches();
+        $this->assertFalse(
+            $pending,
+            'Team links changed without the core projection being applied. Write through the API, or call Fixtures::applyProjection() after direct entity-manager writes.'
+        );
         if ($entityManager->isOpen()) {
             $entityManager->clear();
         } else {

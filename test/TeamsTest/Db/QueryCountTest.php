@@ -14,6 +14,7 @@ use TeamsTest\TeamRolePermissions;
  * measured when it was introduced; lower it when an optimisation lands, and
  * raise it only with a justification in the commit message. Ceilings are
  * calibrated to the supported Omeka S version; other versions may differ.
+ * Set TEAMS_DUMP_QUERIES=1 to print each measured query to stderr.
  *
  * @group query-count
  */
@@ -22,16 +23,21 @@ class QueryCountTest extends DbTestCase
     private const ITEMS = 20;
 
     /**
-     * Ceilings at ITEMS items per team, measured on refactor/v5 in Phase 0.
+     * Ceilings at ITEMS items per team.
      *
-     * Both site-sync paths currently cost 7 queries per item plus 17-18
-     * fixed (52 and 53 at 5 items), i.e. they are N+1 in the team's items.
+     * The site-sync paths cost the same at any number of items, since the
+     * core projection is set-based (they were 157 and 158 when they synced
+     * item by item). Counts include transaction statements: every API write
+     * is one transaction, and each Doctrine flush inside it a savepoint, so
+     * an extra flush per item still shows up here. Item create rose from 11
+     * to 19 with the projection: 2 set-based reads and 6 transaction
+     * statements.
      */
     private const CEILINGS = [
         'item_search_as_team_member' => 4,
-        'site_update_adds_team' => 157,
-        'team_update_adds_site' => 158,
-        'item_create_with_team' => 11,
+        'site_update_adds_team' => 29,
+        'team_update_adds_site' => 25,
+        'item_create_with_team' => 19,
     ];
 
     /**
@@ -52,6 +58,12 @@ class QueryCountTest extends DbTestCase
             $operation();
         } finally {
             $configuration->setSQLLogger($previous);
+        }
+        if (getenv('TEAMS_DUMP_QUERIES')) {
+            foreach ($logger->queries as $query) {
+                fwrite(STDERR, preg_replace('/\s+/', ' ', substr($query['sql'], 0, 150)) . "\n");
+            }
+            fwrite(STDERR, '--- ' . count($logger->queries) . "\n");
         }
         return count($logger->queries);
     }
@@ -102,26 +114,40 @@ class QueryCountTest extends DbTestCase
 
     public function testSiteUpdateAddingTeamSyncsItemSites(): void
     {
-        $team = $this->createTeam();
-        $this->createTeamItems($team->id(), self::ITEMS);
-        $site = $this->createSite();
-        $this->clearEntityManager();
-
-        $count = $this->countQueries(function () use ($site, $team) {
-            $this->api()->update('sites', $site->id(), ['team' => [$team->id()]], [], ['isPartial' => true]);
-        });
+        $count = $this->siteUpdateAddingTeam(self::ITEMS);
 
         $this->assertWithinCeiling('site_update_adds_team', $count);
+        $this->assertSame($this->siteUpdateAddingTeam(2), $count, 'The query count must not grow with the number of items.');
     }
 
     public function testTeamUpdateAddingSiteSyncsItemSites(): void
     {
+        $count = $this->teamUpdateAddingSite(self::ITEMS);
+
+        $this->assertWithinCeiling('team_update_adds_site', $count);
+        $this->assertSame($this->teamUpdateAddingSite(2), $count, 'The query count must not grow with the number of items.');
+    }
+
+    private function siteUpdateAddingTeam(int $items): int
+    {
         $team = $this->createTeam();
-        $this->createTeamItems($team->id(), self::ITEMS);
+        $this->createTeamItems($team->id(), $items);
         $site = $this->createSite();
         $this->clearEntityManager();
 
-        $count = $this->countQueries(function () use ($site, $team) {
+        return $this->countQueries(function () use ($site, $team) {
+            $this->api()->update('sites', $site->id(), ['team' => [$team->id()]], [], ['isPartial' => true]);
+        });
+    }
+
+    private function teamUpdateAddingSite(int $items): int
+    {
+        $team = $this->createTeam();
+        $this->createTeamItems($team->id(), $items);
+        $site = $this->createSite();
+        $this->clearEntityManager();
+
+        return $this->countQueries(function () use ($site, $team) {
             $this->api()->update('team', $team->id(), [
                 'o:name' => $team->name(),
                 'o:description' => $team->description(),
@@ -129,8 +155,6 @@ class QueryCountTest extends DbTestCase
                 'o:team_sites' => [$site->id()],
             ]);
         });
-
-        $this->assertWithinCeiling('team_update_adds_site', $count);
     }
 
     public function testItemCreateWithTeam(): void

@@ -2,8 +2,6 @@
 Create or destroy role element after a selector event
 Dynamically creates and adds role fields to the form for each team added
 
-Update default sites based on team selection
-
 If no default team has been selected, then upon selecting a team, use that team as default
 */
 window.addEventListener("load", function () {
@@ -13,14 +11,6 @@ window.addEventListener("load", function () {
 
     //disable the options for default so that the user cant select a default team where user isn't a memeber
     $("#default_team option").attr('disabled','disabled');
-
-    // if user checks the box, update default sites based on currently selected default
-    $("#update_default_sites").click(function() {
-        if($(this).is(":checked")) {
-            updateDefaultSites();
-
-        }
-    });
 
     //as teams are added and removed, manage the form elements that depend on the team to get populated
     // including role elements, options for default teams, and sites
@@ -62,47 +52,10 @@ window.addEventListener("load", function () {
             }
             $(`#default_team option[value=${id}]`).attr('disabled', 'disabled').trigger("chosen:updated");
         }
-        if($("#update_default_sites").is(":checked")) {
-            updateDefaultSites();
-        }
     });
-
-    $("#default_team").on('change',function () {
-        if($("#update_default_sites").is(":checked")) {
-            updateDefaultSites();
-        }
-
-    })
 
 
 });
-
-/*
-As of Omeka 3.x, items can "belong" to sites, and users have default sites that their items get assigned to. This updates
-those default sites so they match the team a user is assigned to
- */
-function updateDefaultSites() {
-    //get all of the currently selected team ids
-    let $default_team_id = $('#default_team').chosen().val();
-
-    //get all of the currently selected team names
-    let $default_team_name = $('#team').find('option[value="'+$default_team_id+'"]').text();
-
-    //clear all of the sites
-    $('#default_sites').chosen().val([]).trigger('chosen:updated');
-
-    //update sites based on team selection
-    selectSites($default_team_name);
-}
-
-function selectSites($label) {
-
-    //get all of the sites for the label
-    let $group = $.map( $('#default_sites optgroup[label="'+$label+'"] option'), function( n ) { return n.value; });
-
-    $('#default_sites').val($group).trigger('chosen:updated');
-
-}
 
 //generate role field
 function makeRoleElement(team_name, team_id, role = 1){

@@ -33,11 +33,7 @@ src/Service/Form/Element/TeamNameFactory.php:1
 src/Service/Form/Element/TeamSelectFactory.php:1
 src/Service/Form/Element/UserSelectFactory.php:1
 src/Service/IndexControllerFactory.php:1
-src/Service/ItemSiteSyncManager.php:5
-src/Service/ItemSiteSyncManagerFactory.php:1
 src/Service/ResourceTemplateControllerFactory.php:1
-src/Service/SitePermissionManager.php:5
-src/Service/SitePermissionManagerFactory.php:1
 src/Service/TrashControllerFactory.php:1
 src/Service/UpdateControllerFactory.php:1
 src/Service/ViewHelper/RoleAuthFactory.php:1

@@ -17,6 +17,7 @@ use Teams\Api\Representation\TeamRoleRepresentation;
 use Teams\Entity\Team;
 use Teams\Entity\TeamResource;
 use Teams\Entity\TeamUser;
+use Teams\Service\CoreProjectionSync;
 
 /**
  * Fixture and identity helpers shared by the Teams DB and HTTP test cases.
@@ -138,6 +139,17 @@ trait Fixtures
     }
 
     /**
+     * Applies team-link changes made directly with the entity manager.
+     *
+     * Writes through the API apply the core projection automatically
+     * (Teams\Api\Manager); fixtures that bypass the API must call this.
+     */
+    protected function applyProjection(): void
+    {
+        $this->getServiceLocator()->get(CoreProjectionSync::class)->flushPending();
+    }
+
+    /**
      * Creates an active core Omeka user.
      *
      * @param string $role Core Omeka role, e.g. 'editor' or 'global_admin'.
@@ -205,6 +217,7 @@ trait Fixtures
                 ->findOneBy(['team' => $team->id(), 'user' => $userId])
                 ->setCurrent(true);
             $this->entityManager()->flush();
+            $this->applyProjection();
         }
     }
 
@@ -231,8 +244,8 @@ trait Fixtures
      * Creates an item, optionally belonging to teams.
      *
      * Team membership is recorded directly as team_resource rows, without
-     * going through the Teams item-create listener or syncing the item's
-     * sites, so tests control exactly when item_site membership is synced.
+     * going through the Teams item-create listener; the core projection then
+     * puts the item on its teams' sites.
      *
      * @param int[] $teamIds
      * @return ItemRepresentation
@@ -261,6 +274,7 @@ trait Fixtures
             $entityManager->persist(new TeamResource($entityManager->find(Team::class, $teamId), $resource));
         }
         $entityManager->flush();
+        $this->applyProjection();
     }
 
     /**
