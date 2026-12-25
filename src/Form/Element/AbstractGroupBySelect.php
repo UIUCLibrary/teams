@@ -61,7 +61,11 @@ abstract class AbstractGroupBySelect extends Select
     public function getValueOptions(): array
     {
         if ($this->getOption('group_by') == 'owner') {
-            return parent::getValueOptionsValues();
+            // Deliberately not parent::getValueOptionsValues(): that method
+            // calls $this->getValueOptions() dynamically, which re-enters
+            // this branch forever. A plain select returns its configured
+            // value options.
+            return parent::getValueOptions();
         } else {
             $query = $this->getOption('query');
             if (!is_array($query)) {
@@ -77,6 +81,7 @@ abstract class AbstractGroupBySelect extends Select
                 $resourceReps = $callback($resourceReps);
             }
 
+            $valueOptions = [];
             if ($this->getOption('disable_group_by')) {
                 // Group alphabetically by resource label without grouping by owner.
                 $resources = [];
@@ -84,7 +89,6 @@ abstract class AbstractGroupBySelect extends Select
                     $resources[$this->getValueLabel($resource)][] = $resource->id();
                 }
                 ksort($resources);
-                $valueOptions = [];
                 foreach ($resources as $label => $ids) {
                     foreach ($ids as $id) {
                         $valueOptions[$id] = $label;
@@ -92,47 +96,38 @@ abstract class AbstractGroupBySelect extends Select
                 }
             } elseif (is_array($this->getOption('group_by')) && array_key_exists('team', $this->getOption('group_by'))) {
                 // Group in team or out of team
-                //                if (!is_int($this->getOption('group_by')['team'])){
-                //                    throw new InvalidArgumentException(
-                //                            'Invalid team id.',
-                //                    );
-                //                }
-                $team = $this->apiManager->search('team', ['id' => $this->getOption('group_by')['team']])->getContent()[0];
+                $teams = $this->apiManager->search('team', ['id' => $this->getOption('group_by')['team']])->getContent();
+                $team = $teams[0] ?? null;
                 if (!$team) {
-                    throw new InvalidArgumentException(
-                        'Invalid team id.',
-                    );
+                    throw new InvalidArgumentException('Invalid team id.');
                 }
-                $groups["In team {$team->name()}"]['label'] = sprintf('In team %s', $team->name());
-                $groups["In team {$team->name()}"]['resources'] = [];
-                $groups["Not in team {$team->name()}"]['label'] = "Not in team";
-                $groups["Not in team {$team->name()}"]['resources'] = [];
-                $groups["Added to team"]['label'] = sprintf('Added to team %s', $team->name());
-                $groups["Added to team"]['resources'] = [];
-                $groups["Removed from team"]['label'] = sprintf('Removed from team %s', $team->name());
-                $groups["Removed from team"]['resources'] = [];
+                // Stable group keys: ksort() yields the same group order the
+                // interpolated team-name keys had, since "Added", "In", "Not"
+                // and "Removed" sort in that sequence whatever the name is.
+                $groups['added']['label'] = sprintf('Added to team %s', $team->name());
+                $groups['added']['resources'] = [];
+                $groups['in_team']['label'] = sprintf('In team %s', $team->name());
+                $groups['in_team']['resources'] = [];
+                $groups['not_in_team']['label'] = 'Not in team';
+                $groups['not_in_team']['resources'] = [];
+                $groups['removed']['label'] = sprintf('Removed from team %s', $team->name());
+                $groups['removed']['resources'] = [];
                 $teamResourceTemplates = $this->apiManager->search($this->getTeamResourceName(), ['team' => $team->id()], ['returnScalar' => $this->getFK()])->getContent();
                 foreach ($resourceReps as $resource) {
-
                     if (in_array($resource->id(), $teamResourceTemplates)) {
-                        $groups["In team {$team->name()}"]['resources'][] = $resource;
+                        $groups['in_team']['resources'][] = $resource;
                     } else {
-                        $groups["Not in team {$team->name()}"]['resources'][] = $resource;
+                        $groups['not_in_team']['resources'][] = $resource;
                     }
                 }
                 ksort($groups);
 
-                $valueOptions = [];
                 foreach ($groups as $group) {
                     $options = [];
                     foreach ($group['resources'] as $resource) {
                         $options[$resource->id()] = $this->getValueLabel($resource);
-                        if (!$options) {
-                            continue;
-                        }
                     }
-                    $label = $group['label'];
-                    $valueOptions[] = ['label' => $label, 'options' => $options];
+                    $valueOptions[] = ['label' => $group['label'], 'options' => $options];
                 }
             }
 
