@@ -338,6 +338,30 @@ trait Fixtures
     }
 
     /**
+     * Counts team_resource rows linking a resource to teams, read back from
+     * the database.
+     *
+     * The entity manager is cleared first, so the counts come from the
+     * database rather than from Doctrine's identity map.
+     *
+     * @param int $resourceId
+     * @return array<int, int> Team id mapped to row count.
+     */
+    protected function teamResourceRows(int $resourceId): array
+    {
+        $this->clearEntityManager();
+        $rows = $this->connection()->fetchAllAssociative(
+            'SELECT team_id, COUNT(*) AS rows_linked FROM team_resource WHERE resource_id = ? GROUP BY team_id ORDER BY team_id',
+            [$resourceId]
+        );
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int) $row['team_id']] = (int) $row['rows_linked'];
+        }
+        return $counts;
+    }
+
+    /**
      * Submits the team edit form: replaces a team's sites and members.
      *
      * The real form always sends the team's full o:team_sites and
