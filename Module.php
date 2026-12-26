@@ -9,7 +9,6 @@ use Omeka\Entity\Resource;
 use Omeka\Mvc\Controller\Plugin\Messenger;
 use Doctrine\ORM\QueryBuilder;
 use Omeka\Api\Exception;
-use Doctrine\ORM\Query\Expr;
 use Omeka\Api\Adapter\ResourceTemplateAdapter;
 use Omeka\Api\Adapter\SiteAdapter;
 use Teams\Entity\Team;
@@ -27,6 +26,7 @@ use Teams\Form\Element\RoleSelect;
 use Teams\Form\Element\TeamSelect;
 use Teams\Service\CoreProjectionSync;
 use Teams\Service\TeamContext;
+use Teams\Service\TeamVisibilityQuery;
 use Teams\Stdlib\TeamIds;
 use Omeka\Api\Adapter\ItemAdapter;
 use Omeka\Api\Adapter\ItemSetAdapter;
@@ -625,173 +625,30 @@ SQL;
         return $this->getServiceLocator()->get(TeamContext::class)->teamIdsForSearch($query);
     }
     /**
-     * Adds a join to API calls for resources and sites to filter results by teams
+     * Adds a join to API calls for resources and sites to filter results by teams.
      *
-     * @param Event $event
+     * @param Event $event The api.search.query event.
      */
     public function filterByTeam(Event $event)
     {
-        $qb = $event->getParam('queryBuilder');
-        $query = $event->getParam('request')->getContent();
-        $entityClass = $event->getTarget()->getEntityClass();
-        $alias = 'omeka_root';
-        $em = $this->getServiceLocator()->get('Omeka\EntityManager');
-        $isSiteRequest = $this->getServiceLocator()->get('Omeka\Status')->isSiteRequest();
-
-        //fist, catch some cases where we shouldn't filter by team
-
-        //catch REST queries
-        if ($this->getUser() === null) {
-            return;
-        }
-
-        //most site calls are handled by the site-item relationships, but this is for the list-of-sites block.
-        if ($event->getParam('request')->getResource() === 'sites' &&
-            $event->getParam('request')->getOperation() === 'search' &&
-            $isSiteRequest
-        ) {
-            //get the id for the current site
-            $siteSlug = $this->getServiceLocator()->get('Omeka\Status')->getRouteMatch()->getParam('site-slug');
-            $siteId = $em->getRepository('Omeka\Entity\Site')->findOneBy(['slug' => $siteSlug])->getId();
-
-            //get the teams of the current site because we only want to show sites within its teams.
-            $teams = $em->getRepository('Teams\Entity\TeamSite')->findBy(['site' => $siteId]);
-            $teamIds = [];
-
-            foreach ($teams as $team):
-                $teamIds[] = $team->getTeam()->getId();
-            endforeach;
-
-            //only get sites that share a team with the current site
-            $qb->join('Teams\Entity\TeamSite', 'ts', Expr\Join::WITH, $alias . '.id = ts.site')
-                ->andWhere('ts.team IN (:team_ids)')
-                ->setParameter('team_ids', $teamIds);
-            return;
-        }
-        // other site requests can be handled by site settings
-        if ($isSiteRequest) {
-            return true;
-        }
-
-        //catch cases where bypass_team_filter is passes, and it is a valid flag for the user's access level or the context,
-        // e.g. certain non-admin site requests
-        $globalSettings = $this->getServiceLocator()->get('Omeka\Settings');
-        $bypassTeamsRilterRoles = $globalSettings->get('teams_filter_bypass_roles');
-
-        if (!is_array($bypassTeamsRilterRoles)) {
-            $bypassTeamsRilterRoles[] = $bypassTeamsRilterRoles;
-        } else {
-            $bypassTeamsRilterRoles = ['global_admin'];
-        }
-        if (isset($query['bypass_team_filter'])
-            && $query['bypass_team_filter']
-            && in_array($this->getUser()->getRole(), $bypassTeamsRilterRoles)
-        ) {
-            return;
-        }
-        if (isset($query['bypass_team_filter']) && $isSiteRequest) {
-            return;
-        }
-        if (isset($query['resource_class_id']) && $isSiteRequest) {
-            return;
-        }
-        if (isset($query['resource_template_id']) && $isSiteRequest) {
-            return;
-        }
-
-        //Omeka sets up a way to specifically assign item sets to sites for the Browse by Item Set block.
-        //for now just ignoring team filter on that
-        //TODO replace the site_item_set with TR join itemset
-        if (isset($query['site_id'])) {
-            if ($entityClass == 'Omeka\Entity\ItemSet') {
-                return;
-            } else {
-                $team_site = $em->getRepository('Teams\Entity\TeamSite')->findBy(['site' => $query['site_id']]);
-                $team_id = [];
-                foreach ($team_site as $ts):
-                    $team_id[] = $ts->getTeam()->getId();
-                endforeach;
-                if (!$team_id) {
-                    // No team is associated with this site: match no team,
-                    // the same "deny" sentinel used by getTeamContext().
-                    $team_id = [0];
-                }
-                $qb->leftJoin('Teams\Entity\TeamResource', 'tr_si', Expr\Join::WITH, $alias . '.id = tr_si.resource')
-                    ->andWhere('tr_si.team = :team_id')
-                    ->setParameter('team_id', $team_id[0]);
-
-                if (count($team_id) > 1) {
-                    $orX = $qb->expr()->orX();
-                    $i = 0;
-                    foreach ($team_id as $value) {
-                        $orX->add($qb->expr()->eq('tr_si.team', ':name' . $i));
-                        $qb->setParameter('name' . $i, $value);
-                        $i++;
-                    }
-                    $qb->orWhere($orX);
-                }
-            }
-            return;
-        }
-
-        $team_id = $this->getTeamContext($query, $event);
-        if ($team_id === [0]) {
-            return;
-        }
-        if (is_array($team_id)) {
-            if ($entityClass == \Omeka\Entity\Site::class) {
-                $teamAlias = 'ts';
-                $joinCol = 'site';
-                $teamsEntityClass = \Teams\Entity\TeamSite::class;
-            } elseif ($entityClass == \Omeka\Entity\ResourceTemplate::class) {
-                $teamAlias = 'trt';
-                $joinCol = 'resource_template';
-                $teamsEntityClass = \Teams\Entity\TeamResourceTemplate::class;
-            } elseif ($entityClass == \Omeka\Entity\User::class) {
-                $teamAlias = 'tu';
-                $joinCol = 'user';
-                $teamsEntityClass = \Teams\Entity\TeamUser::class;
-            } elseif ($entityClass == \Omeka\Entity\Vocabulary::class) {
-                return;
-            } elseif ($entityClass == \Omeka\Entity\Asset::class) {
-                $teamAlias = 'ta';
-                $joinCol = 'asset';
-                $teamsEntityClass = \Teams\Entity\TeamAsset::class;
-            } else {
-                $teamAlias = 'tr';
-                $teamsEntityClass = \Teams\Entity\TeamResource::class;
-                $joinCol = 'resource';
-            }
-            $qb->leftJoin($teamsEntityClass, $teamAlias, Expr\Join::WITH, "{$alias}.id = {$teamAlias}.{$joinCol}")
-                ->andWhere($teamAlias . '.team = :team_id')
-                ->setParameter('team_id', $team_id[0]);
-            if (count($team_id) > 1) {
-                $orX = $qb->expr()->orX();
-                $i = 0;
-                foreach ($team_id as $value) {
-                    $orX->add($qb->expr()->eq("{$teamAlias}.team", ':name' . $i));
-                    $qb->setParameter('name' . $i, $value);
-                    $i++;
-                }
-                $qb->orWhere($orX);
-            }
-
-        }
+        $this->getServiceLocator()->get(TeamVisibilityQuery::class)->apply(
+            $event->getParam('queryBuilder'),
+            $event->getTarget()->getEntityClass(),
+            $event->getParam('request')->getContent()
+        );
     }
 
+    /**
+     * Adds the orphan filter to item searches that ask for orphans.
+     *
+     * @param Event $event The api.search.query event.
+     */
     public function getOrphans(Event $event)
     {
-        $request = $event->getParam('request')->getContent();
-        if (array_key_exists('orphans', $request)) {
-            $qb = $event->getParam('queryBuilder');
-            $sub = $this->getServiceLocator()->get('Omeka\EntityManager')
-                ->createQueryBuilder()
-                ->select('tr')
-                ->from('Teams\Entity\TeamResource', 'tr');
-            $q = $sub->getQuery()->getResult(\Doctrine\ORM\Query::HYDRATE_SCALAR);
-            $resource_ids = array_column($q, 'tr_resource_id');
-            $qb->andWhere($qb->expr()->notIn('omeka_root.id', $resource_ids));
-        }
+        $this->getServiceLocator()->get(TeamVisibilityQuery::class)->applyOrphans(
+            $event->getParam('queryBuilder'),
+            $event->getParam('request')->getContent()
+        );
     }
 
     /**
