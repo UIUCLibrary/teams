@@ -572,11 +572,11 @@ SQL;
         $roles = $globalSettings->get('teams_filter_bypass_roles');
 
         if (!is_array($roles)) {
-            $roles[] = $roles;
+            $roles = $roles === null || $roles === '' ? [] : [$roles];
         }
 
         $user = $this->getServiceLocator()->get(TeamContext::class)->currentUser();
-        if ($user && in_array($user->getRole(), $roles)) {
+        if ($user && in_array($user->getRole(), $roles, true)) {
             $view = $event->getTarget();
             $params = $view->params();
             $bypassTeams = $params->fromQuery('bypass_team_filter');
@@ -1702,11 +1702,11 @@ SQL;
         $roles = $globalSettings->get('teams_filter_bypass_roles');
 
         if (!is_array($roles)) {
-            $roles[] = $roles;
+            $roles = $roles === null || $roles === '' ? [] : [$roles];
         }
 
         $user = $this->getServiceLocator()->get(TeamContext::class)->currentUser();
-        if ($user && in_array($user->getRole(), $roles)) {
+        if ($user && in_array($user->getRole(), $roles, true)) {
             $partials = $event->getParam('partials');
             $partials[] = 'teams/partial/bypass-team-filter-advanced-search-selector';
             $event->setParam('partials', $partials);

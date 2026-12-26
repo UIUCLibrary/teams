@@ -96,38 +96,45 @@ class VisibilityBypassTest extends DbTestCase
     }
 
     /**
-     * Known bug: when the setting is stored as an array (as the config form
-     * saves it) the code discards it and uses ['global_admin'], so no role
-     * configured by an admin can ever bypass the team filter.
+     * An editor listed in the array setting can bypass the team filter and
+     * sees both items.
      */
-    public function testKnownBugEditorListedInSettingArrayStillSeesOnlyCurrentTeamItems(): void
+    public function testEditorListedInSettingArrayCanBypassTheTeamFilter(): void
     {
-        [$teamA, $itemA] = $this->createTwoTeamItems();
+        [$teamA, $itemA, $itemB] = $this->createTwoTeamItems();
         $this->setBypassRoles(['global_admin', 'editor']);
         $user = $this->createUser('editor');
 
         $ids = $this->searchItemsAs($user, $teamA, ['bypass_team_filter' => 1]);
 
-        $this->assertSame([$itemA->id()], $ids);
+        $this->assertSame([$itemA->id(), $itemB->id()], $ids);
     }
 
     /**
-     * Known bug: when the setting is stored as a bare string, Module::filterByTeam
-     * appends it to itself with [], which PHP 8 forbids for strings, so the
-     * search dies with an Error instead of returning items.
+     * A bare-string setting is treated as a one-element role list.
      */
-    public function testKnownBugSingleStringSettingThrowsErrorOnSearch(): void
+    public function testSingleStringSettingIsTreatedAsOneRole(): void
     {
         [$teamA, $itemA, $itemB] = $this->createTwoTeamItems();
         $this->setBypassRoles('editor');
         $user = $this->createUser('editor');
-        $this->addUserToTeam($user, $teamA, $this->createTeamRole(TeamRolePermissions::ALL), true);
-        $this->login($user);
-        $this->clearEntityManager();
 
-        $this->expectException(\Error::class);
-        $this->expectExceptionMessage('[] operator not supported for strings');
+        $ids = $this->searchItemsAs($user, $teamA, ['bypass_team_filter' => 1]);
 
-        $this->api()->search('items', ['bypass_team_filter' => 1]);
+        $this->assertSame([$itemA->id(), $itemB->id()], $ids);
+    }
+
+    /**
+     * A string setting naming another role does not let an editor bypass.
+     */
+    public function testStringSettingForAnotherRoleDoesNotBypass(): void
+    {
+        [$teamA, $itemA, $itemB] = $this->createTwoTeamItems();
+        $this->setBypassRoles('global_admin');
+        $user = $this->createUser('editor');
+
+        $ids = $this->searchItemsAs($user, $teamA, ['bypass_team_filter' => 1]);
+
+        $this->assertSame([$itemA->id()], $ids);
     }
 }

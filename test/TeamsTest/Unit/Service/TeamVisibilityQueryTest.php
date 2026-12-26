@@ -209,7 +209,7 @@ class TeamVisibilityQueryTest extends TestCase
     public function testCanBypassIsTrueForGlobalAdminWithTruthyFlagAndArraySetting(): void
     {
         $user = $this->user('global_admin');
-        $service = $this->service($user, settings: $this->settings(['editor']));
+        $service = $this->service($user, settings: $this->settings(['global_admin']));
 
         $this->assertTrue($service->canBypass($user, ['bypass_team_filter' => true]));
     }
@@ -257,23 +257,44 @@ class TeamVisibilityQueryTest extends TestCase
         $this->assertFalse($service->canBypass($user, ['bypass_team_filter' => true]));
     }
 
-    public function testKnownBugEditorListedInArraySettingIsStillDenied(): void
+    public function testCanBypassIsTrueForEditorListedInArraySetting(): void
     {
         $user = $this->user('editor');
-        $service = $this->service($user, settings: $this->settings(['editor']));
+        $service = $this->service($user, settings: $this->settings(['global_admin', 'editor']));
+
+        $this->assertTrue($service->canBypass($user, ['bypass_team_filter' => true]));
+    }
+
+    public function testCanBypassIsTrueForSingleStringSettingMatchingRole(): void
+    {
+        $user = $this->user('editor');
+        $service = $this->service($user, settings: $this->settings('editor'));
+
+        $this->assertTrue($service->canBypass($user, ['bypass_team_filter' => true]));
+    }
+
+    public function testCanBypassIsFalseForSingleStringSettingWithoutBypassFlag(): void
+    {
+        $user = $this->user('editor');
+        $service = $this->service($user, settings: $this->settings('editor'));
+
+        $this->assertFalse($service->canBypass($user, []));
+    }
+
+    public function testCanBypassIsFalseForSingleStringSettingNotMatchingRole(): void
+    {
+        $user = $this->user('global_admin');
+        $service = $this->service($user, settings: $this->settings('editor'));
 
         $this->assertFalse($service->canBypass($user, ['bypass_team_filter' => true]));
     }
 
-    public function testKnownBugSingleStringSettingThrowsErrorEvenWithoutBypassFlag(): void
+    public function testCanBypassIsFalseForNullSetting(): void
     {
         $user = $this->user('global_admin');
-        $service = $this->service($user, settings: $this->settings('global_admin'));
+        $service = $this->service($user, settings: $this->settings(null));
 
-        $this->expectException(\Error::class);
-        $this->expectExceptionMessage('[] operator not supported for strings');
-
-        $service->canBypass($user, []);
+        $this->assertFalse($service->canBypass($user, ['bypass_team_filter' => true]));
     }
 
     public function testApplyLeavesQueryBuilderUntouchedWhenLoggedOut(): void
@@ -517,7 +538,7 @@ class TeamVisibilityQueryTest extends TestCase
         $qb = $this->queryBuilder();
         $service = $this->service(
             $this->user('global_admin'),
-            settings: $this->settings(['editor'])
+            settings: $this->settings(['global_admin'])
         );
 
         $service->apply($qb, Item::class, ['bypass_team_filter' => true, 'team_id' => [3]]);
