@@ -717,7 +717,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method Teams\\Controller\\DeleteController\:\:identity\(\)\.$#'
 			identifier: method.notFound
-			count: 3
+			count: 2
 			path: src/Controller/DeleteController.php
 
 		-

@@ -59,7 +59,8 @@ class DeleteController extends AbstractActionController
 
     public function roleDeleteAction()
     {
-        $user = $this->identity()->getRole();
+        $identity = $this->identity();
+        $user = $identity->getRole();
         $id = $this->params()->fromRoute('id');
         $request = $this->getRequest();
 
@@ -75,7 +76,7 @@ class DeleteController extends AbstractActionController
         if (!$request->isPost()) {
             return $view;
         }
-        if (!$this->permissions->isAllowed($this->identity(), 'delete', 'role')) {
+        if (!$this->permissions->isAllowed($identity, 'delete', 'role')) {
             $this->messenger()->addError('You are not authorized to delete roles');
             return $view;
         }
