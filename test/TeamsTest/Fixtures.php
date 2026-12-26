@@ -228,16 +228,17 @@ trait Fixtures
      *
      * @param int[] $teamIds
      * @param string|null $slug
+     * @param bool $isPublic Whether the site is public (defaults to private)
      * @return SiteRepresentation
      */
-    protected function createSite(array $teamIds = [], ?string $slug = null): SiteRepresentation
+    protected function createSite(array $teamIds = [], ?string $slug = null, bool $isPublic = false): SiteRepresentation
     {
         $slug ??= $this->uniqueName('site');
         return $this->api()->create('sites', [
             'o:title' => 'Fixture site ' . $slug,
             'o:slug' => $slug,
             'o:theme' => 'default',
-            'o:is_public' => false,
+            'o:is_public' => $isPublic,
             'team' => $teamIds,
         ])->getContent();
     }
@@ -250,11 +251,13 @@ trait Fixtures
      * puts the item on its teams' sites.
      *
      * @param int[] $teamIds
+     * @param string|null $title Optional title for the item (stored as dcterms:title)
      * @return ItemRepresentation
      */
-    protected function createItem(array $teamIds = []): ItemRepresentation
+    protected function createItem(array $teamIds = [], ?string $title = null): ItemRepresentation
     {
-        $item = $this->api()->create('items', [])->getContent();
+        $payload = $title === null ? [] : ['dcterms:title' => [['property_id' => 'auto', 'type' => 'literal', '@value' => $title]]];
+        $item = $this->api()->create('items', $payload)->getContent();
         $this->addResourceToTeams($item->id(), $teamIds);
         return $item;
     }
