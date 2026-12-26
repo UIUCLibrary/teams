@@ -11,7 +11,7 @@ $this->htmlElement('body')->appendAttribute('class', 'teams add');
 <?php echo $this->pageTitle($translate('Add new team')); ?>
 <?php $this->trigger('view.add.before'); ?>
 
-<?php if ($this->roleAuth()->teamAuthorized('add', 'team')): ?>
+<?php if ($this->teamPermission()->isAllowed('add', 'team')): ?>
 
 <?php echo $this->partial('teams/team/edit-form', [
     'form'                    => $this->form,

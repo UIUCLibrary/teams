@@ -121,7 +121,7 @@ return [
 
         ],
         'factories' => [
-            'roleAuth' => Service\ViewHelper\RoleAuthFactory::class,
+            'teamPermission' => Service\ViewHelper\TeamPermissionFactory::class,
             'allUserSelect' => Service\ViewHelper\AllUserSelectFactory::class,
             'teamSiteUsers' => Service\ViewHelper\TeamSiteUsersFactory::class,
         ],

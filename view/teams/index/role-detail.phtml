@@ -15,7 +15,7 @@ $sectionNavs = [
 <?php echo $this->sectionNav($sectionNavs, 'view.show.section_nav', $role); ?>
 
 <div id="page-actions">
-    <?php if ($this->roleAuth()->teamAuthorized('delete', 'role')): ?>
+    <?php if ($this->teamPermission()->isAllowed('delete', 'role')): ?>
         <a class="button" href="<?php echo $this->url('admin/teams/roles/detail/delete', ['id' => $role->getId()]) ?>">
             Delete role </a>
     <?php endif; ?>

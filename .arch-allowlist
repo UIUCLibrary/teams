@@ -34,5 +34,3 @@ src/Service/IndexControllerFactory.php:1
 src/Service/ResourceTemplateControllerFactory.php:1
 src/Service/TrashControllerFactory.php:1
 src/Service/UpdateControllerFactory.php:1
-src/Service/ViewHelper/RoleAuthFactory.php:1
-src/View/Helper/RoleAuth.php:5

@@ -44,7 +44,7 @@ $teamTemplate = '
                     <td>
                         <ul class="actions" style="float:right">
                             <li>
-                                <?php if ($this->roleAuth()->teamAuthorized('delete', 'resource',$team->getId())): ?>
+                                <?php if ($this->teamPermission()->isAllowed('delete', 'resource',$team->getId())): ?>
                                     <a href="#" class="o-icon-delete new" title="<?php echo $removeStr; ?>" aria-label="<?php echo $removeStr; ?>"></a>
                                 <?php endif; ?>
                             </li>
