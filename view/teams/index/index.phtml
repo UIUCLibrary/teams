@@ -9,7 +9,7 @@ $escape = $this->plugin('escapeHtml');
 
 <div id="page-actions">
 <!--  for when ACL rules are in place  -->
-    <?php if ($this->roleAuth()->teamAuthorized('add', 'team')): ?>
+    <?php if ($this->teamPermission()->isAllowed('add', 'team')): ?>
         <?php echo $this->hyperlink($translate('Add new team'), $this->url('admin/teams/add'), ['class' => 'button']); ?>
     <?php endif; ?>
 </div>
@@ -64,7 +64,7 @@ $escape = $this->plugin('escapeHtml');
                     </td>
                     <td>
                         <ul class="actions">
-                            <?php if ($this->roleAuth()->teamAuthorized('update', 'team')): ?>
+                            <?php if ($this->teamPermission()->isAllowed('update', 'team')): ?>
                                 <li>
                                     <?php echo $this->hyperlink(
                         "",
@@ -74,7 +74,7 @@ $escape = $this->plugin('escapeHtml');
                                     ?>
                                 </li>
                             <?php endif; ?>
-                            <?php if ($this->roleAuth()->teamAuthorized('delete', 'team')): ?>
+                            <?php if ($this->teamPermission()->isAllowed('delete', 'team')): ?>
                                 <li>
                                     <?php echo $this->hyperlink(
                                         "",

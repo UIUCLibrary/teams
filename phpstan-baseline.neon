@@ -976,4 +976,4 @@ parameters:
 			message: '#^Call to an undefined method Laminas\\View\\Renderer\\RendererInterface\:\:identity\(\)\.$#'
 			identifier: method.notFound
 			count: 1
-			path: src/View/Helper/RoleAuth.php
+			path: src/View/Helper/TeamPermission.php

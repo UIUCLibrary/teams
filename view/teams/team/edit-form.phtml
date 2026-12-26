@@ -38,7 +38,7 @@ echo $this->form()->openTag($form);
     </div>
 </fieldset>
 
-<?php if (!$isAdd && !$this->roleAuth()->teamAuthorized('update', 'team_user')): ?>
+<?php if (!$isAdd && !$this->teamPermission()->isAllowed('update', 'team_user')): ?>
 <fieldset id="team-members" class="section">
     <p><?php echo $translate('You are only authorized to Manage Team Users'); ?></p>
 </fieldset>
@@ -51,7 +51,7 @@ echo $this->form()->openTag($form);
 </fieldset>
 <?php endif; ?>
 
-<?php if (!$isAdd && !$this->roleAuth()->teamAuthorized('update', 'resource')): ?>
+<?php if (!$isAdd && !$this->teamPermission()->isAllowed('update', 'resource')): ?>
 <div id="team-resources" class="section">
     <p><?php echo $translate('You are only authorized to Manage Team Users'); ?></p>
 </div>
@@ -70,7 +70,7 @@ echo $this->form()->openTag($form);
 </div>
 <?php endif; ?>
 
-<?php if (!$isAdd && !$this->roleAuth()->teamAuthorized('update', 'resource')): ?>
+<?php if (!$isAdd && !$this->teamPermission()->isAllowed('update', 'resource')): ?>
 <div id="team-secondary-resources" class="section">
     <p><?php echo $translate('You are only authorized to Manage Team Users'); ?></p>
 </div>
@@ -100,7 +100,7 @@ echo $this->form()->openTag($form);
 </div>
 <?php endif; ?>
 
-<?php if (!$isAdd && !$this->roleAuth()->teamAuthorized('update', 'site')): ?>
+<?php if (!$isAdd && !$this->teamPermission()->isAllowed('update', 'site')): ?>
 <div id="team-sites" class="section">
     <p><?php echo $translate('You are only authorized to Manage Team Users'); ?></p>
 </div>

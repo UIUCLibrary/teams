@@ -8,7 +8,7 @@ $user_roles = $this->user_roles;
 <?php echo $this->pageTitle($translate('Team Roles')); ?>
 
 <div id="page-actions">
-        <?php if ($this->roleAuth()->teamAuthorized('add', 'role')): ?>
+        <?php if ($this->teamPermission()->isAllowed('add', 'role')): ?>
             <?php echo
             $this->hyperlink(
                 $translate('Add new role'),

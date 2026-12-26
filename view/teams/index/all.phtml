@@ -3,12 +3,12 @@ $translate = $this->plugin('translate');
 $escape = $this->plugin('escapeHtml');
 ?>
 <div id="page-actions">
-    <?php if ($this->roleAuth()->teamAuthorized('add', 'team')): ?>
+    <?php if ($this->teamPermission()->isAllowed('add', 'team')): ?>
         <?php echo $this->hyperlink($translate('Add new team'), $this->url('admin/teams/add'), ['class' => 'button']); ?>
     <?php endif; ?>
 </div>
 <?php
-if (!$this->roleAuth()->teamAuthorized('add', 'team')): ?>
+if (!$this->teamPermission()->isAllowed('add', 'team')): ?>
     <?php $glob_admin_url = $this->hyperlink(
     'global admins',
     $this->url(
@@ -56,13 +56,13 @@ if ($this->teams):?>
                     </td>
                     <td>
                         <ul class="actions">
-                            <?php if ($this->roleAuth()->teamAuthorized('update', 'team')): ?>
+                            <?php if ($this->teamPermission()->isAllowed('update', 'team')): ?>
                             <li>
 
                                 <a class="o-icon-edit" href="<?php echo $this->url('admin/teams/detail/update', ['id' => $team->getId()])?>"></a>
                             </li>
                                                         <?php endif  ?>
-                            <?php if ($this->roleAuth()->teamAuthorized('delete', 'team')): ?>
+                            <?php if ($this->teamPermission()->isAllowed('delete', 'team')): ?>
                                 <li><a class="o-icon-delete" href="<?php echo $this->url('admin/teams/detail/delete', ['id' => $team->getId()])?>"></a>
                                 </li>
                             <?php endif ?>
