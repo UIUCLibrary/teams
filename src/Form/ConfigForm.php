@@ -52,6 +52,11 @@ class ConfigForm extends Form
         ]);
         $roles = $this->getAcl()->getRoleLabels(false);
 
+        $bypassRoles = $this->globalSettings->get('teams_filter_bypass_roles');
+        if (!is_array($bypassRoles)) {
+            $bypassRoles = $bypassRoles === null || $bypassRoles === '' ? [] : [$bypassRoles];
+        }
+
         $this->add([
             'name' => 'teams_filter_bypass_roles',
             'type' => 'select',
@@ -65,7 +70,7 @@ class ConfigForm extends Form
                 'id' => 'role',
                 'class' => 'chosen-select',
                 'multiple' => true,
-                'value' => $this->globalSettings->get('teams_filter_bypass_roles'),
+                'value' => $bypassRoles,
             ],
         ]);
 
