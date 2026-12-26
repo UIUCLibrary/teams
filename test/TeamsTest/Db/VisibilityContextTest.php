@@ -233,14 +233,7 @@ class VisibilityContextTest extends DbTestCase
         $this->searchIds('items', ['all_user_teams' => 1]);
     }
 
-    /**
-     * Known bug: with more than one team in context, filterByTeam() adds the
-     * extra teams with orWhere(), which is ORed with every other condition on
-     * the query. A search for private items across all the user's teams
-     * therefore returns their public items too; only itemless (teamless)
-     * records stay excluded.
-     */
-    public function testKnownBugAllUserTeamsSearchWidensOtherSearchCriteria(): void
+    public function testAllUserTeamsSearchKeepsOtherSearchCriteria(): void
     {
         $teamA = $this->createTeam();
         $teamB = $this->createTeam();
@@ -256,10 +249,29 @@ class VisibilityContextTest extends DbTestCase
 
         $ids = $this->searchIds('items', ['all_user_teams' => 1, 'is_public' => 0]);
 
-        // A non-widened filter would return only the private items; the
-        // orWhere matches every item of either team instead.
-        $this->assertSame([$itemAPublic, $itemAPrivate, $itemBPublic, $itemBPrivate], $ids);
+        $this->assertSame([$itemAPrivate, $itemBPrivate], $ids);
+        $this->assertNotContains($itemAPublic, $ids);
+        $this->assertNotContains($itemBPublic, $ids);
         $this->assertNotContains($itemNonePublic, $ids);
+    }
+
+    public function testSiteIdSearchOnMultiTeamSiteKeepsOtherSearchCriteria(): void
+    {
+        $teamA = $this->createTeam();
+        $teamB = $this->createTeam();
+        $site = $this->createSite([$teamA->id(), $teamB->id()]);
+        $itemAPublic = $this->createTeamItem([$teamA->id()]);
+        $itemAPrivate = $this->createTeamItem([$teamA->id()], false);
+        $itemBPublic = $this->createTeamItem([$teamB->id()]);
+        $itemBPrivate = $this->createTeamItem([$teamB->id()], false);
+        $user = $this->createUser('global_admin');
+        $this->login($user);
+
+        $ids = $this->searchIds('items', ['site_id' => $site->id(), 'is_public' => 0]);
+
+        $this->assertSame([$itemAPrivate, $itemBPrivate], $ids);
+        $this->assertNotContains($itemAPublic, $ids);
+        $this->assertNotContains($itemBPublic, $ids);
     }
 
     public function testSiteIdSearchRestrictsItemsToTheSitesTeam(): void

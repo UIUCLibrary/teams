@@ -23,8 +23,8 @@ use Teams\Entity\TeamUser;
  *
  * Owns the single join map from resource entity classes to their team tables
  * and reproduces the legacy visibility predicates (ADR-018), including the
- * orWhere() widening and bypass-role quirks deliberately kept until their
- * labelled bug work packages.
+ * bypass-role quirks deliberately kept until their labelled bug work
+ * packages.
  *
  * Registered non-shared because it holds the request-scoped TeamContext,
  * whose memoised reads must not outlive a single API dispatch.
@@ -110,13 +110,11 @@ final class TeamVisibilityQuery
     }
 
     /**
-     * Adds the legacy team predicate to a query.
+     * Adds the team predicate to a query.
      *
-     * Reproduces the legacy predicate including the orWhere() widening: the
-     * first team is matched with andWhere(), and any further teams are added
-     * as an OR chain. The widening is deliberately kept until the labelled
-     * bug work package (ADR-018), pinned by
-     * VisibilityContextTest::testKnownBugAllUserTeamsSearchWidensOtherSearchCriteria.
+     * Matches the joined team column against the given team ids in a single
+     * IN predicate, so other search criteria are always honoured. An empty
+     * team list matches no rows.
      *
      * @param QueryBuilder $qb The search query builder.
      * @param string $teamAlias The joined team table alias.
@@ -124,18 +122,8 @@ final class TeamVisibilityQuery
      */
     private function andTeamIn(QueryBuilder $qb, string $teamAlias, array $teamIds): void
     {
-        $qb->andWhere($teamAlias . '.team = :team_id')
-            ->setParameter('team_id', $teamIds[0]);
-        if (count($teamIds) > 1) {
-            $orX = $qb->expr()->orX();
-            $i = 0;
-            foreach ($teamIds as $value) {
-                $orX->add($qb->expr()->eq($teamAlias . '.team', ':name' . $i));
-                $qb->setParameter('name' . $i, $value);
-                $i++;
-            }
-            $qb->orWhere($orX);
-        }
+        $qb->andWhere($teamAlias . '.team IN (:team_ids)')
+            ->setParameter('team_ids', $teamIds, Connection::PARAM_INT_ARRAY);
     }
 
     /**

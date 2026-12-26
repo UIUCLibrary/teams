@@ -29,7 +29,7 @@ use Teams\Service\TeamVisibilityQuery;
 
 /**
  * Unit tests for the API search team filter: bypass roles, join mapping,
- * the legacy orWhere() widening and the orphan filter.
+ * the team IN predicate and the orphan filter.
  */
 class TeamVisibilityQueryTest extends TestCase
 {
@@ -404,8 +404,8 @@ class TeamVisibilityQueryTest extends TestCase
             $teamAlias,
             "omeka_root.id = {$teamAlias}.{$joinColumn}"
         );
-        $this->assertWhere($qb, "{$teamAlias}.team = :team_id");
-        $this->assertSame(['team_id' => 3], $this->parameterValues($qb));
+        $this->assertWhere($qb, "{$teamAlias}.team IN (:team_ids)");
+        $this->assertSame(['team_ids' => [3]], $this->parameterValues($qb));
     }
 
     /**
@@ -444,23 +444,20 @@ class TeamVisibilityQueryTest extends TestCase
         $service->apply($qb, Item::class, ['team_id' => [3]]);
 
         $this->assertInstanceOf(Expr\Andx::class, $qb->getDQLParts()['where']);
-        $this->assertWhere($qb, 'tr.team = :team_id');
-        $this->assertSame(['team_id' => 3], $this->parameterValues($qb));
+        $this->assertWhere($qb, 'tr.team IN (:team_ids)');
+        $this->assertSame(['team_ids' => [3]], $this->parameterValues($qb));
     }
 
-    public function testKnownBugTwoTeamsStillWidenWithOrWhereChain(): void
+    public function testMultipleTeamsUseSingleInPredicate(): void
     {
         $qb = $this->queryBuilder();
         $service = $this->service($this->user('editor'));
 
         $service->apply($qb, Item::class, ['team_id' => [3, 4]]);
 
-        $this->assertInstanceOf(Expr\Orx::class, $qb->getDQLParts()['where']);
-        $this->assertWhere($qb, 'tr.team = :team_id OR (tr.team = :name0 OR tr.team = :name1)');
-        $this->assertSame(
-            ['team_id' => 3, 'name0' => 3, 'name1' => 4],
-            $this->parameterValues($qb)
-        );
+        $this->assertInstanceOf(Expr\Andx::class, $qb->getDQLParts()['where']);
+        $this->assertWhere($qb, 'tr.team IN (:team_ids)');
+        $this->assertSame(['team_ids' => [3, 4]], $this->parameterValues($qb));
     }
 
     public function testApplyLeavesQueryBuilderUntouchedForZeroSentinel(): void
@@ -497,8 +494,8 @@ class TeamVisibilityQueryTest extends TestCase
             'tr_si',
             'omeka_root.id = tr_si.resource'
         );
-        $this->assertWhere($qb, 'tr_si.team = :team_id');
-        $this->assertSame(['team_id' => 4], $this->parameterValues($qb));
+        $this->assertWhere($qb, 'tr_si.team IN (:team_ids)');
+        $this->assertSame(['team_ids' => [4]], $this->parameterValues($qb));
     }
 
     public function testApplySkipsSiteIdFilterForItemSet(): void
@@ -529,8 +526,8 @@ class TeamVisibilityQueryTest extends TestCase
             'tr_si',
             'omeka_root.id = tr_si.resource'
         );
-        $this->assertWhere($qb, 'tr_si.team = :team_id');
-        $this->assertSame(['team_id' => 0], $this->parameterValues($qb));
+        $this->assertWhere($qb, 'tr_si.team IN (:team_ids)');
+        $this->assertSame(['team_ids' => [0]], $this->parameterValues($qb));
     }
 
     public function testApplyLeavesQueryBuilderUntouchedForGlobalAdminBypass(): void
