@@ -141,13 +141,10 @@ final class TeamVisibilityQuery
     /**
      * Checks whether the query asks to bypass the team filter for the user.
      *
-     * Reproduces two legacy setting quirks kept until the labelled bug work
-     * package: an array setting is replaced by ['global_admin'], so other
-     * configured roles cannot bypass (pinned by
-     * VisibilityBypassTest::testKnownBugEditorListedInSettingArrayStillSeesOnlyCurrentTeamItems),
-     * and a bare string setting triggers "[] operator not supported for
-     * strings" before the flag is checked (pinned by
-     * VisibilityBypassTest::testKnownBugSingleStringSettingThrowsErrorOnSearch).
+     * The teams_filter_bypass_roles setting may be stored as a list of core
+     * role names or as a single role string; a null or empty-string setting
+     * means no role bypasses. A user bypasses only when the query carries a
+     * truthy bypass_team_filter and the user's role is in the list.
      *
      * @param User|null $user The authenticated user.
      * @param array $query The search query.
@@ -160,13 +157,11 @@ final class TeamVisibilityQuery
         }
         $roles = $this->settings->get('teams_filter_bypass_roles');
         if (!is_array($roles)) {
-            $roles[] = $roles;
-        } else {
-            $roles = ['global_admin'];
+            $roles = $roles === null || $roles === '' ? [] : [$roles];
         }
         return isset($query['bypass_team_filter'])
             && $query['bypass_team_filter']
-            && in_array($user->getRole(), $roles);
+            && in_array($user->getRole(), $roles, true);
     }
 
     /**
