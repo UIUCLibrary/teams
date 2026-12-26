@@ -97,12 +97,6 @@ parameters:
 			path: Module.php
 
 		-
-			message: '#^If condition is always true\.$#'
-			identifier: if.alwaysTrue
-			count: 1
-			path: Module.php
-
-		-
 			message: '#^Method Teams\\Module\:\:handleConfigForm\(\) should return bool but return statement is missing\.$#'
 			identifier: return.missing
 			count: 2

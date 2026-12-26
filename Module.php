@@ -26,6 +26,7 @@ use Teams\Form\Element\BlankTeamSelect;
 use Teams\Form\Element\RoleSelect;
 use Teams\Form\Element\TeamSelect;
 use Teams\Service\CoreProjectionSync;
+use Teams\Service\TeamContext;
 use Teams\Stdlib\TeamIds;
 use Omeka\Api\Adapter\ItemAdapter;
 use Omeka\Api\Adapter\ItemSetAdapter;
@@ -594,45 +595,26 @@ SQL;
 
     }
 
-    //injects into AbstractEntityAdapter where queries are structured for the api
+    /**
+     * Gets the user's current team, via the request-scoped team context.
+     *
+     * @return \Teams\Entity\Team|null The current team, or null when the
+     *     user is logged out or has no team.
+     */
     public function currentTeam()
     {
-        $entityManager = $this->getServiceLocator()->get('Omeka\EntityManager');
-        $identity = $this->getUser();
-        //TODO add handeling for user not logged-in !!!this current solution would not work
-        if (!$identity) {
-            $user_id = null;
+        $teamId = $this->getServiceLocator()->get(TeamContext::class)->currentTeamId();
+        if ($teamId === null) {
             return null;
-        } else {
-            $user_id = $identity->getId();
         }
-
-        //look for their current team
-        $team_user = $entityManager->getRepository('Teams\Entity\TeamUser')->findOneBy(['user' => $user_id, 'is_current' => 1]);
-        if (!$team_user) {
-            $team_user = $entityManager->getRepository('Teams\Entity\TeamUser')->findOneBy(['user' => $user_id]);
-
-            if ($team_user) {
-                $team_user->setCurrent('1');
-                $entityManager->merge($team_user);
-                $entityManager->flush();
-            } else {
-                return null;
-            }
-        }
-        if ($team_user) {
-            $current_team = $team_user->getTeam();
-            $team_id = $current_team->getId();
-        } else {
-            $current_team = null;
-            $team_id = 0;
-        }
-        return $current_team;
+        return $this->getServiceLocator()->get('Omeka\EntityManager')->find(Team::class, $teamId);
     }
 
     /**
-     * Gets team ids to use for filtering that are appropriate for the context. For users browsing resources, the
-     * relevant team is the user's current team. For sites, the relevant team(s) are those that the site belongs to.
+     * Gets team ids to use for filtering that are appropriate for the
+     * context, via the request-scoped team context. For users browsing
+     * resources, the relevant team is the user's current team. For sites,
+     * the relevant team(s) are those that the site belongs to.
      *
      * @param $query
      * @param Event $event
@@ -640,47 +622,7 @@ SQL;
      */
     public function getTeamContext($query, Event $event)
     {
-
-        //if the query explicitly asks for a team, that trumps all
-        if (isset($query['team_id'])) {
-            if (!is_array($query['team_id'])) {
-                $team_id = [$query['team_id']];
-            }
-            foreach ($query['team_id'] as $id):
-                if (is_int($id)) {
-                    $team_id[] = $id;
-                } else {
-                    throw new Exception\BadRequestException(sprintf(
-                        'team id has to be an integer',
-                    ));
-                }
-            endforeach;
-        } elseif ($this->getServiceLocator()->get('Omeka\Status')->isSiteRequest()) { //Logged-in or not, if it is a public site use the TeamSite
-            $entityManager = $this->getServiceLocator()->get('Omeka\EntityManager');
-            if (isset($query['site_id'])) {
-                $team = $entityManager->getRepository('Teams\Entity\TeamSite')
-                    ->findBy(['site' => $query['site_id']]);
-                if ($team) {
-                    foreach ($team as $t):
-                        $team_id[] = $t->getTeam()->getId();
-                    endforeach;
-                } else {
-                    $team_id = [0];
-                }
-            } else {
-                $team_id = [0];
-            }
-        } elseif ($this->getUser() != null) {
-            if (isset($query['all_user_teams'])) {
-                $userId = $this->getUser()->getId();
-                $api = $this->getServiceLocator()->get('Omeka\ApiManager');
-                $userTeams = $api->search('team-user', ['user' => $userId], ['returnScalar' => 'team'])->getContent();
-                $team_id = array_values($userTeams);
-            } elseif (($this->currentTeam())) {
-                $team_id[] = $this->currentTeam()->getId();
-            }
-        }
-        return $team_id ?? [0];
+        return $this->getServiceLocator()->get(TeamContext::class)->teamIdsForSearch($query);
     }
     /**
      * Adds a join to API calls for resources and sites to filter results by teams
@@ -1803,13 +1745,7 @@ SQL;
 
     public function getUser()
     {
-        if ($this->getServiceLocator()
-            ->get('Omeka\AuthenticationService')->getIdentity()) {
-            return $this->getServiceLocator()
-                ->get('Omeka\AuthenticationService')->getIdentity();
-        } else {
-            return null;
-        }
+        return $this->getServiceLocator()->get(TeamContext::class)->currentUser();
     }
 
     /**

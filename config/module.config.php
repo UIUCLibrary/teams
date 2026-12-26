@@ -79,8 +79,14 @@ return [
             \Teams\Acl\TeamRolePermissionAssertion::class => \Teams\Service\Acl\TeamRolePermissionAssertionFactory::class,
             \Teams\Service\AclRuleManager::class => \Teams\Service\AclRuleManagerFactory::class,
             \Teams\Service\CoreProjectionSync::class => \Teams\Service\CoreProjectionSyncFactory::class,
+            \Teams\Service\TeamContext::class => \Teams\Service\TeamContextFactory::class,
             // Wraps API writes and the core-projection update in one transaction (ADR-016).
             'Omeka\ApiManager' => \Teams\Service\ApiManagerFactory::class,
+        ],
+        // One team context per resolution: its memoised reads must not
+        // outlive the request (or single API dispatch) they were made for.
+        'shared' => [
+            \Teams\Service\TeamContext::class => false,
         ],
     ],
     'form_elements' => [
