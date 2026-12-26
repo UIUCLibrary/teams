@@ -147,7 +147,7 @@ class TeamRolePermissionAssertion implements AssertionInterface
         // as the resource doesn't belong to a team yet.
         if ($privilege == 'create') {
             if (in_array($resourceClass, $siteResourceDomains)) {
-                return (bool) $teamUserRole->getCanAddSitePages();
+                return (bool) $teamUserRole->getCanAdministerSites();
             } elseif (in_array($resourceClass, $resourceDomains)) {
                 return (bool) $teamUserRole->getCanAddItems();
             } else {
@@ -192,7 +192,7 @@ class TeamRolePermissionAssertion implements AssertionInterface
                 case 'delete':
                 case 'batch_delete':
                 case 'update':
-                    $isAuthorized = (bool) $teamUserRole->getCanAddSitePages();
+                    $isAuthorized = (bool) $teamUserRole->getCanAdministerSites();
                     break;
                 case 'read':
                     $isAuthorized = true;
@@ -206,19 +206,19 @@ class TeamRolePermissionAssertion implements AssertionInterface
                     $isAuthorized = false; // Only global admins can do this.
                     break;
                 case 'update':
-                    $isAuthorized = (bool) $teamUserRole->getCanAddUsers();
+                    $isAuthorized = (bool) $teamUserRole->getCanAdministerTeam();
                     break;
                 case 'read':
                     $isAuthorized = true;
                     break;
             }
         } elseif ($resourceClass == \Teams\Entity\TeamSite::class) {
-            $isAuthorized = ($privilege == 'read') ? true : (bool) $teamUserRole->getCanAddSitePages();
+            $isAuthorized = ($privilege == 'read') ? true : (bool) $teamUserRole->getCanAdministerSites();
         } elseif ($resourceClass == TeamUser::class) {
             switch ($privilege) {
                 case 'create':
                 case 'delete':
-                    $isAuthorized = (bool) $teamUserRole->getCanAddUsers();
+                    $isAuthorized = (bool) $teamUserRole->getCanAdministerTeam();
                     break;
                 case 'read':
                     $isAuthorized = true;

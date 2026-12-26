@@ -41,16 +41,16 @@ class TeamRoleFieldset extends Fieldset
         ]);
 
         $this->add([
-            'name' => 'can_add_users',
+            'name' => 'can_administer_team',
             'type' => Checkbox::class,
             'options' => [
-                'label' => '<strong class="o-icon-users"> Can add users to team</strong>',
+                'label' => '<strong class="o-icon-users"> Team administrator: manage team members and team settings</strong>',
                 'label_options' => [
                     'disable_html_escape' => true,
                 ],
             ],
             'attributes' => [
-                'id' => 'can_add_users',
+                'id' => 'can_administer_team',
             ],
         ]);
 
@@ -112,16 +112,16 @@ class TeamRoleFieldset extends Fieldset
         ]);
 
         $this->add([
-            'name' => 'can_add_site_pages',
+            'name' => 'can_administer_sites',
             'type' => 'Checkbox',
             'options' => [
-                'label' => '<strong class="o-icon-site"> Can modify linked site </strong>',
+                'label' => '<strong class="o-icon-site"> Site administrator: manage the team\'s sites and pages</strong>',
                 'label_options' => [
                     'disable_html_escape' => true,
                 ],
             ],
             'attributes' => [
-                'id' => 'can_add_site_pages',
+                'id' => 'can_administer_sites',
             ],
         ]);
     }

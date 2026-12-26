@@ -333,7 +333,7 @@ class CoreProjectionSync
         }
         $target = [];
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT ts.site_id, tu.user_id, MAX(COALESCE(r.can_add_site_pages, 0)) AS can_manage
+            'SELECT ts.site_id, tu.user_id, MAX(COALESCE(r.can_administer_sites, 0)) AS can_manage
              FROM team_site ts
              JOIN team_user tu ON tu.team_id = ts.team_id
              LEFT JOIN team_role r ON r.id = tu.role_id

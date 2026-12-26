@@ -18,8 +18,8 @@ use TeamsTest\TeamRolePermissions;
  * helper Teams\View\Helper\RoleAuth.
  *
  * These tests pin CURRENT behaviour, including behaviours that look wrong
- * (e.g. TeamAuth gates site updates on can_add_users while RoleAuth gates
- * them on can_add_site_pages). They deliberately do NOT fix anything; the
+ * (e.g. TeamAuth gates site updates on can_administer_team while RoleAuth gates
+ * them on can_administer_sites). They deliberately do NOT fix anything; the
  * expectations were derived from reading the code and re-checked against the
  * pinned output. If a behaviour is intended to change, the test should be
  * updated alongside the fix and the change called out in the PR.
@@ -196,7 +196,7 @@ class TeamAuthTest extends DbTestCase
 
     /**
      * Pins the (surprising) current behaviour: TeamAuth gates team update on
-     * can_add_users, not on an admin-only check — unlike RoleAuth.
+     * can_administer_team, not on an admin-only check — unlike RoleAuth.
      */
     public function testTeamAuthTeamUpdateIsGatedOnCanAddUsers(): void
     {
@@ -224,7 +224,7 @@ class TeamAuthTest extends DbTestCase
 
     /**
      * Known bug: the site branch of TeamAuth is commented out, so a site
-     * update is authorised via can_add_users instead of can_add_site_pages.
+     * update is authorised via can_administer_team instead of can_administer_sites.
      */
     public function testKnownBugTeamAuthSiteUpdateUsesCanAddUsersInsteadOfCanAddSitePages(): void
     {
@@ -253,8 +253,8 @@ class TeamAuthTest extends DbTestCase
 
     /**
      * Known bug: the delete branch forces an admin check, then the team_user
-     * branch overwrites it with can_add_users, so team_user delete is authorised
-     * by can_add_users rather than being admin-only.
+     * branch overwrites it with can_administer_team, so team_user delete is authorised
+     * by can_administer_team rather than being admin-only.
      */
     public function testKnownBugTeamAuthTeamUserDeleteIsGatedOnCanAddUsers(): void
     {
@@ -272,9 +272,9 @@ class TeamAuthTest extends DbTestCase
     }
 
     /**
-     * Known bug: the update branch sets can_add_users, but the role branch
+     * Known bug: the update branch sets can_administer_team, but the role branch
      * overwrites it with an admin check, so role update is denied to
-     * non-admins even when can_add_users is granted.
+     * non-admins even when can_administer_team is granted.
      */
     public function testKnownBugTeamAuthRoleUpdateIgnoresCanAddUsers(): void
     {
@@ -441,13 +441,13 @@ class TeamAuthTest extends DbTestCase
      */
 
     /**
-     * TeamAuth gates team update on can_add_users; RoleAuth treats team
-     * update as global-admin-only. A member with can_add_users is authorized
+     * TeamAuth gates team update on can_administer_team; RoleAuth treats team
+     * update as global-admin-only. A member with can_administer_team is authorized
      * by TeamAuth and denied by RoleAuth.
      */
     public function testRoleAuthAndTeamAuthDisagreeOnTeamUpdate(): void
     {
-        $role = $this->createTeamRole(['can_add_users' => 1]);
+        $role = $this->createTeamRole(['can_administer_team' => 1]);
         $user = $this->loginAsMemberWithCurrentTeam($role);
 
         $this->assertTrue($this->teamAuth()->teamAuthorized($user, 'update', 'team'));
@@ -455,20 +455,20 @@ class TeamAuthTest extends DbTestCase
     }
 
     /**
-     * TeamAuth gates site update on can_add_users; RoleAuth gates it on
-     * can_add_site_pages. Both directions disagree:
-     * - can_add_users=1, can_add_site_pages=0: TeamAuth allows, RoleAuth denies.
-     * - can_add_users=0, can_add_site_pages=1: TeamAuth denies, RoleAuth allows.
+     * TeamAuth gates site update on can_administer_team; RoleAuth gates it on
+     * can_administer_sites. Both directions disagree:
+     * - can_administer_team=1, can_administer_sites=0: TeamAuth allows, RoleAuth denies.
+     * - can_administer_team=0, can_administer_sites=1: TeamAuth denies, RoleAuth allows.
      */
     public function testRoleAuthAndTeamAuthDisagreeOnSiteUpdate(): void
     {
-        $role = $this->createTeamRole(['can_add_users' => 1, 'can_add_site_pages' => 0]);
+        $role = $this->createTeamRole(['can_administer_team' => 1, 'can_administer_sites' => 0]);
         $user = $this->loginAsMemberWithCurrentTeam($role);
         $this->assertTrue($this->teamAuth()->teamAuthorized($user, 'update', 'site'));
         $this->assertNull($this->roleAuthFor($user)->teamAuthorized('update', 'site'));
 
         $this->loginAsAdmin();
-        $role = $this->createTeamRole(['can_add_users' => 0, 'can_add_site_pages' => 1]);
+        $role = $this->createTeamRole(['can_administer_team' => 0, 'can_administer_sites' => 1]);
         $user = $this->loginAsMemberWithCurrentTeam($role);
         $this->assertFalse($this->teamAuth()->teamAuthorized($user, 'update', 'site'));
         $this->assertTrue($this->roleAuthFor($user)->teamAuthorized('update', 'site'));

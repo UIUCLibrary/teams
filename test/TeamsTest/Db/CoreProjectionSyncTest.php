@@ -74,7 +74,7 @@ class CoreProjectionSyncTest extends DbTestCase
         $this->addUserToTeam($user, $team, $role);
         $this->assertSame([$user->getId() => 'admin'], $this->sitePermissionRoles([$user->getId()], $site->id()));
 
-        $this->api()->update('team-role', $role->id(), ['can_add_site_pages' => 0], [], ['isPartial' => true]);
+        $this->api()->update('team-role', $role->id(), ['can_administer_sites' => 0], [], ['isPartial' => true]);
         $this->clearEntityManager();
 
         $this->assertSame([$user->getId() => 'viewer'], $this->sitePermissionRoles([$user->getId()], $site->id()));

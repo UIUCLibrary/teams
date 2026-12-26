@@ -67,10 +67,10 @@ class TeamRole extends \Teams\Entity\TeamRole implements \Doctrine\ORM\Proxy\Pro
     public function __sleep()
     {
         if ($this->__isInitialized__) {
-            return ['__isInitialized__', 'id', 'name', 'team_users', 'can_add_users', 'can_add_items', 'can_add_itemsets', 'can_modify_resources', 'can_delete_resources', 'can_add_site_pages', 'comment'];
+            return ['__isInitialized__', 'id', 'name', 'team_users', 'can_administer_team', 'can_add_items', 'can_add_itemsets', 'can_modify_resources', 'can_delete_resources', 'can_administer_sites', 'comment'];
         }
 
-        return ['__isInitialized__', 'id', 'name', 'team_users', 'can_add_users', 'can_add_items', 'can_add_itemsets', 'can_modify_resources', 'can_delete_resources', 'can_add_site_pages', 'comment'];
+        return ['__isInitialized__', 'id', 'name', 'team_users', 'can_administer_team', 'can_add_items', 'can_add_itemsets', 'can_modify_resources', 'can_delete_resources', 'can_administer_sites', 'comment'];
     }
 
     /**
@@ -239,23 +239,23 @@ class TeamRole extends \Teams\Entity\TeamRole implements \Doctrine\ORM\Proxy\Pro
     /**
      * {@inheritDoc}
      */
-    public function getCanAddUsers()
+    public function getCanAdministerTeam()
     {
 
-        $this->__initializer__ && $this->__initializer__->__invoke($this, 'getCanAddUsers', []);
+        $this->__initializer__ && $this->__initializer__->__invoke($this, 'getCanAdministerTeam', []);
 
-        return parent::getCanAddUsers();
+        return parent::getCanAdministerTeam();
     }
 
     /**
      * {@inheritDoc}
      */
-    public function setCanAddUsers($bool)
+    public function setCanAdministerTeam($bool)
     {
 
-        $this->__initializer__ && $this->__initializer__->__invoke($this, 'setCanAddUsers', [$bool]);
+        $this->__initializer__ && $this->__initializer__->__invoke($this, 'setCanAdministerTeam', [$bool]);
 
-        return parent::setCanAddUsers($bool);
+        return parent::setCanAdministerTeam($bool);
     }
 
     /**
@@ -349,23 +349,23 @@ class TeamRole extends \Teams\Entity\TeamRole implements \Doctrine\ORM\Proxy\Pro
     /**
      * {@inheritDoc}
      */
-    public function getCanAddSitePages()
+    public function getCanAdministerSites()
     {
 
-        $this->__initializer__ && $this->__initializer__->__invoke($this, 'getCanAddSitePages', []);
+        $this->__initializer__ && $this->__initializer__->__invoke($this, 'getCanAdministerSites', []);
 
-        return parent::getCanAddSitePages();
+        return parent::getCanAdministerSites();
     }
 
     /**
      * {@inheritDoc}
      */
-    public function setCanAddSitePages($bool)
+    public function setCanAdministerSites($bool)
     {
 
-        $this->__initializer__ && $this->__initializer__->__invoke($this, 'setCanAddSitePages', [$bool]);
+        $this->__initializer__ && $this->__initializer__->__invoke($this, 'setCanAdministerSites', [$bool]);
 
-        return parent::setCanAddSitePages($bool);
+        return parent::setCanAdministerSites($bool);
     }
 
     /**

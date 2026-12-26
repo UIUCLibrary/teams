@@ -42,7 +42,7 @@ class TeamSiteUsers extends AbstractHelper
             $teamNamesById = [];
 
             // Collect per-user: highest role flag and which team(s) grant it.
-            // Role priority: admin (can_add_site_pages=true) > viewer.
+            // Role priority: admin (can_administer_sites=true) > viewer.
             $userHighestCanManage = []; // userId => bool
             $userTeamsByRole = []; // userId => ['admin' => [], 'viewer' => []]
 
@@ -60,7 +60,7 @@ class TeamSiteUsers extends AbstractHelper
 
                 foreach ($teamUserReps as $teamUserRep) {
                     $userId = $teamUserRep->user()->getId();
-                    $canManage = (bool) $teamUserRep->role()->getCanAddSitePages();
+                    $canManage = (bool) $teamUserRep->role()->getCanAdministerSites();
 
                     if (!isset($userHighestCanManage[$userId])) {
                         $userHighestCanManage[$userId] = false;

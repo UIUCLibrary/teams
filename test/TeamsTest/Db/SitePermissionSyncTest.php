@@ -14,7 +14,7 @@ class SitePermissionSyncTest extends DbTestCase
     /**
      * CoreProjectionSync::rebuild() gives every team member
      * exactly one site_permission row on each of their team's sites, and none
-     * on other teams' sites. A team role with can_add_site_pages grants the
+     * on other teams' sites. A team role with can_administer_sites grants the
      * site 'admin' role; any other team role grants 'viewer'.
      */
     public function testSyncAllSitePermissionsGrantsEachMemberTheirRoleOnlyOnTheirTeamSites(): void

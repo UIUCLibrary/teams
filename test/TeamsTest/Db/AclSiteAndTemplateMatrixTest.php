@@ -28,7 +28,7 @@ use TeamsTest\TeamRolePermissions;
  *
  * - Resource templates and assets gate on the item flags: can_add_items for
  *   create, can_modify_resources / can_delete_resources for update/delete.
- * - Sites and site pages gate entirely on can_add_site_pages, including
+ * - Sites and site pages gate entirely on can_administer_sites, including
  *   create, update and delete of the site itself.
  * - Assets can never be updated or deleted through the Teams assertion:
  *   TeamRolePermissionAssertion::isResourceInTeam() has no branch for
@@ -36,13 +36,13 @@ use TeamsTest\TeamRolePermissions;
  *   member of the team that holds the asset via team_asset rows. Every
  *   assets|update and assets|delete row is false.
  * - At the adapter level, a site/site-page create for a role whose Teams
- *   allow-rule assertion fails (team role without can_add_site_pages, or no
+ *   allow-rule assertion fails (team role without can_administer_sites, or no
  *   current team) falls through to core's unasserted allow(null,
  *   [SiteAdapter, SitePageAdapter], ...) and passes; only site_admin is
  *   blocked, by Teams' deny-with-negated-assertion. Entity-level create and
  *   the API's own entity check still stop the actual request.
  * - Teams registers nothing for researcher, so those rows are core verdicts:
- *   on a team whose role has can_add_site_pages, CoreProjectionSync has
+ *   on a team whose role has can_administer_sites, CoreProjectionSync has
  *   mirrored an admin site_permission, and core's site rules let the
  *   researcher update the site and update/delete its pages; deleting the
  *   site itself needs core's OwnsEntityAssertion and fails.
@@ -450,7 +450,7 @@ class AclSiteAndTemplateMatrixTest extends DbTestCase
     /**
      * Teams registers no researcher rule; the captured rows are core's own
      * verdicts, which the mirrored site_permission (admin, for a role with
-     * can_add_site_pages) makes pass for site/site-page update and site-page
+     * can_administer_sites) makes pass for site/site-page update and site-page
      * delete, but never for deleting the site itself.
      */
     public function testResearcherCurrentTeamMemberWithEveryFlagKeepsOnlyCoreSiteVerdicts(): void

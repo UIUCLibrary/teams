@@ -98,7 +98,7 @@ class UserCreateTeamsTest extends DbTestCase
 
     public function testSiteAdminWhoseTeamRoleCanAddUsersAddsMembership(): void
     {
-        $role = $this->createTeamRole(['can_add_users' => 1] + TeamRolePermissions::NONE);
+        $role = $this->createTeamRole(['can_administer_team' => 1] + TeamRolePermissions::NONE);
         $team = $this->createTeam();
         $siteAdmin = $this->createUser('site_admin');
         $this->addUserToTeam($siteAdmin, $team, $role, true);
@@ -114,7 +114,7 @@ class UserCreateTeamsTest extends DbTestCase
 
     /**
      * The form's blank default-team option submits 0, so no default team is
-     * recorded for a user whose team role lacks can_add_users.
+     * recorded for a user whose team role lacks can_administer_team.
      */
     public function testSiteAdminWhoseTeamRoleCannotAddUsersDoesNotAddMembership(): void
     {

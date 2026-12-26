@@ -117,7 +117,7 @@ class TeamAuth extends AbstractPlugin
         if ($domain == 'team' && $action == 'create' || $action == 'delete') {
             $authorized = $this->isGlobAdmin($user);
         } elseif ($action == 'update') {
-            $authorized = $role->getCanAddUsers();
+            $authorized = $role->getCanAdministerTeam();
         }
 
         //only global admin can create or delete roles
@@ -127,7 +127,7 @@ class TeamAuth extends AbstractPlugin
 
         //if they can manage users of the team (including their role)
         elseif ($domain == 'team_user') {
-            $authorized = $role->getCanAddUsers();
+            $authorized = $role->getCanAdministerTeam();
         } elseif ($domain == 'resource') {
             if ($action == 'add') {
                 $authorized = $role->getCanAddItems();
@@ -143,7 +143,7 @@ class TeamAuth extends AbstractPlugin
         //                if ($action == 'add' || $action == 'delete') {
         //                    $authorized = $this->isGlobAdmin($user);
         //                } elseif ($action == 'update') {
-        //                    $authorized = $role->getCanAddSitePages();
+        //                    $authorized = $role->getCanAdministerSites();
         //                }
         //            }
         if ($authorized) {

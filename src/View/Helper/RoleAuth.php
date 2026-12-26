@@ -84,7 +84,7 @@ class RoleAuth extends AbstractHelper
             }
             //if they can manage users of the team (including their role)
             elseif ($domain == 'team_user') {
-                $authorized = $current_role->getCanAddUsers();
+                $authorized = $current_role->getCanAdministerTeam();
             } elseif ($domain == 'resource') {
                 if ($action == 'add') {
                     $authorized = $current_role->getCanAddItems();
@@ -99,7 +99,7 @@ class RoleAuth extends AbstractHelper
                 if ($action == 'add' || $action == 'delete') {
                     $authorized = $this->isGlobAdmin();
                 } elseif ($action == 'update') {
-                    $authorized = $current_role->getCanAddSitePages();
+                    $authorized = $current_role->getCanAdministerSites();
                 }
             }
         }

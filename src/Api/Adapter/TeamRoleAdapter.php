@@ -67,13 +67,16 @@ class TeamRoleAdapter extends AbstractEntityAdapter
             }
         }
 
-        if ($this->shouldHydrate($request, 'can_add_users')) {
-            $value = $request->getValue('can_add_users');
+        // The legacy keys can_add_users and can_add_site_pages are accepted
+        // on input for one major version; new keys take precedence.
+        if ($this->shouldHydrate($request, 'can_administer_team')
+            || $this->shouldHydrate($request, 'can_add_users')) {
+            $value = $request->getValue('can_administer_team') ?? $request->getValue('can_add_users');
             if (!is_null($value)) {
                 if ($value == 1 || 0) {
-                    $entity->setCanAddUsers($value);
+                    $entity->setCanAdministerTeam($value);
                 } else {
-                    $entity->setCanAddUsers(null);
+                    $entity->setCanAdministerTeam(null);
                 }
             }
         }
@@ -111,13 +114,14 @@ class TeamRoleAdapter extends AbstractEntityAdapter
             }
         }
 
-        if ($this->shouldHydrate($request, 'can_add_site_pages')) {
-            $value = $request->getValue('can_add_site_pages');
+        if ($this->shouldHydrate($request, 'can_administer_sites')
+            || $this->shouldHydrate($request, 'can_add_site_pages')) {
+            $value = $request->getValue('can_administer_sites') ?? $request->getValue('can_add_site_pages');
             if (!is_null($value)) {
                 if ($value == 1 || 0) {
-                    $entity->setCanAddSitePages($value);
+                    $entity->setCanAdministerSites($value);
                 } else {
-                    $entity->setCanAddSitePages(null);
+                    $entity->setCanAdministerSites(null);
                 }
             }
         }
