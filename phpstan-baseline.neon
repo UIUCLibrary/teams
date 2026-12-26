@@ -697,12 +697,6 @@ parameters:
 			path: src/Controller/AddController.php
 
 		-
-			message: '#^Call to an undefined method Teams\\Controller\\AddController\:\:teamAuth\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: src/Controller/AddController.php
-
-		-
 			message: '#^Call to an undefined method Laminas\\Stdlib\\RequestInterface\:\:getPost\(\)\.$#'
 			identifier: method.notFound
 			count: 2
@@ -723,19 +717,13 @@ parameters:
 		-
 			message: '#^Call to an undefined method Teams\\Controller\\DeleteController\:\:identity\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 3
 			path: src/Controller/DeleteController.php
 
 		-
 			message: '#^Call to an undefined method Teams\\Controller\\DeleteController\:\:messenger\(\)\.$#'
 			identifier: method.notFound
 			count: 6
-			path: src/Controller/DeleteController.php
-
-		-
-			message: '#^Call to an undefined method Teams\\Controller\\DeleteController\:\:teamAuth\(\)\.$#'
-			identifier: method.notFound
-			count: 2
 			path: src/Controller/DeleteController.php
 
 		-
@@ -883,12 +871,6 @@ parameters:
 			path: src/Controller/UpdateController.php
 
 		-
-			message: '#^Call to an undefined method Teams\\Controller\\UpdateController\:\:teamAuth\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/UpdateController.php
-
-		-
 			message: '#^Property Teams\\Entity\\TeamRole\:\:\$team_users \(array\<Teams\\Entity\\TeamUser\>\) does not accept Doctrine\\Common\\Collections\\ArrayCollection\<\*NEVER\*, \*NEVER\*\>\.$#'
 			identifier: assign.propertyType
 			count: 1
@@ -929,12 +911,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Job/UpdateTeamResources.php
-
-		-
-			message: '#^Property Teams\\Mvc\\Controller\\Plugin\\TeamAuth\:\:\$logger \(Omeka\\Mvc\\Controller\\Plugin\\Logger\) does not accept Laminas\\Log\\Logger\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: src/Mvc/Controller/Plugin/TeamAuth.php
 
 		-
 			message: '#^Instantiated class Teams\\Controller\\ResourceTemplateController not found\.$#'

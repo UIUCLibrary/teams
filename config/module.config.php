@@ -136,9 +136,7 @@ return [
         ],
     ],
     'controller_plugins' => [
-        'factories' => [
-            'teamAuth' => Service\ControllerPlugin\TeamAuthFactory::class,
-        ],
+        'factories' => [],
     ],
     'router' => [
         // Open configuration for all possible routes

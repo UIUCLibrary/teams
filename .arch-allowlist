@@ -17,10 +17,8 @@ src/Form/Element/RoleSelect.php:2
 src/Form/Element/TeamName.php:4
 src/Form/Element/TeamSelect.php:10
 src/Form/Element/UserSelect.php:2
-src/Mvc/Controller/Plugin/TeamAuth.php:6
 src/Service/Acl/TeamRolePermissionAssertionFactory.php:1
 src/Service/AddControllerFactory.php:1
-src/Service/ControllerPlugin/TeamAuthFactory.php:1
 src/Service/DeleteControllerFactory.php:1
 src/Service/Form/Element/AllItemSetSelectFactory.php:1
 src/Service/Form/Element/AllSiteSelectFactory.php:1

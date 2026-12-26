@@ -9,7 +9,7 @@ class AddControllerFactory implements FactoryInterface
 {
     public function __invoke(ContainerInterface $services, $requestedName, ?array $options = null)
     {
-        $addController = new AddController($services->get('Omeka\EntityManager'));
+        $addController = new AddController($services->get('Omeka\EntityManager'), $services->get(TeamPermissionChecker::class));
         return $addController;
     }
 }

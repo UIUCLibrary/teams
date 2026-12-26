@@ -26,6 +26,7 @@ use Teams\Form\Element\RoleSelect;
 use Teams\Form\Element\TeamSelect;
 use Teams\Service\CoreProjectionSync;
 use Teams\Service\TeamContext;
+use Teams\Service\TeamPermissionChecker;
 use Teams\Service\TeamVisibilityQuery;
 use Teams\Stdlib\TeamIds;
 use Omeka\Api\Adapter\ItemAdapter;
@@ -39,7 +40,6 @@ use Laminas\Mvc\Controller\AbstractController;
 use Laminas\Mvc\MvcEvent;
 use Laminas\ServiceManager\ServiceLocatorInterface;
 use Laminas\View\Renderer\PhpRenderer;
-use Teams\Mvc\Controller\Plugin\TeamAuth;
 
 class Module extends AbstractModule
 {
@@ -1174,19 +1174,18 @@ SQL;
         $request = $event->getParam('request');
         $operation = $request->getOperation();
         $error_store = $event->getParam('errorStore');
-        $logger = $this->getServiceLocator()->get('Omeka\Logger');
         $user = $this->getServiceLocator()->get(TeamContext::class)->currentUser();
         if ($user === null) {
             return;
         }
 
-        $teamAuth = new TeamAuth($em, $logger);
+        $permissions = $this->getServiceLocator()->get(TeamPermissionChecker::class);
 
         if ($operation == 'update') {
             $resource_id = $request->getId();
             $content = $request->getContent();
             foreach ($content['remove_team'] ?? [] as $team_id) {
-                if ($teamAuth->teamAuthorized($user, 'delete', 'resource', $team_id)) {
+                if ($permissions->isAllowed($user, 'delete', 'resource', (int) $team_id)) {
                     $team_resource = $em->getRepository('Teams\Entity\TeamResource')
                         ->findOneBy(['team' => $team_id, 'resource' => $resource_id]);
                     if ($team_resource) {
@@ -1197,7 +1196,7 @@ SQL;
             $em->flush();
             foreach ($content['add_team'] ?? [] as $team_id) {
                 //if the user is authorized to add items to that team
-                if ($teamAuth->teamAuthorized($user, 'add', 'resource', $team_id)) {
+                if ($permissions->isAllowed($user, 'add', 'resource', (int) $team_id)) {
                     $team = $em->getRepository('Teams\Entity\Team')->findOneBy(['id' => $team_id]);
                     if ($team) {
                         $resource = $em->getRepository('Omeka\Entity\Resource')->findOneBy(['id' => $resource_id]);
@@ -1349,12 +1348,11 @@ SQL;
         $entity = $event->getParam('entity');
         $request = $event->getParam('request');
         $operation = $request->getOperation();
-        $logger = $this->getServiceLocator()->get('Omeka\Logger');
-        $teamAuth = new TeamAuth($em, $logger);
         $user = $this->getServiceLocator()->get(TeamContext::class)->currentUser();
         if ($user === null) {
             return;
         }
+        $permissions = $this->getServiceLocator()->get(TeamPermissionChecker::class);
         if ($operation == 'update') {
             $content = $request->getContent();
             $remove = array_key_exists('remove_team', $content) ? TeamIds::fromRequestValue($content['remove_team']) : [];
@@ -1370,7 +1368,7 @@ SQL;
                 }
                 foreach ($add as $team_id) {
                     //if the user is authorized to add items to that team
-                    if ($teamAuth->teamAuthorized($user, 'add', 'resource', $team_id)) {
+                    if ($permissions->isAllowed($user, 'add', 'resource', (int) $team_id)) {
                         $team = $em->getRepository('Teams\Entity\Team')->findOneBy(['id' => $team_id]);
                         if ($team) {
                             foreach (array_keys($resource_ids) as $resource_id) {
@@ -1386,7 +1384,7 @@ SQL;
                 $em->flush();
 
                 foreach ($remove as $team_id) {
-                    if ($teamAuth->teamAuthorized($user, 'delete', 'resource', $team_id)) {
+                    if ($permissions->isAllowed($user, 'delete', 'resource', (int) $team_id)) {
                         foreach (array_keys($resource_ids) as $resource_id) {
                             $team_resource = $em->getRepository('Teams\Entity\TeamResource')
                                     ->findOneBy(['team' => $team_id, 'resource' => $resource_id]);

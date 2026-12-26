@@ -14,7 +14,7 @@ use Omeka\Entity\User;
 use Omeka\Stdlib\ErrorStore;
 use Omeka\Stdlib\Message;
 use Teams\Entity\Team;
-use Teams\Mvc\Controller\Plugin\TeamAuth;
+use Teams\Service\TeamPermissionChecker;
 use Omeka\Api\Exception;
 
 abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEntityAdapter
@@ -234,12 +234,8 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
 
     public function teamAuthority($request, $team, $user, $resource = null)
     {
-        $em = $this->getEntityManager();
         $user = $this->getServiceLocator()->get('Omeka\AuthenticationService')->getIdentity();
         $operation = $request->getOperation();
-        $services = $this->getServiceLocator();
-        $logger = $services->get('Omeka\Logger');
-        $teamAuth = new TeamAuth($em, $logger);
         $teamId = 0;
         if (array_key_exists('team', $request->getContent())) {
             $teamId = $request->getContent()['team'];
@@ -247,7 +243,9 @@ abstract class AbstractTeamEntityAdapter extends \Omeka\Api\Adapter\AbstractEnti
             $teamId = $request->getContent()['o:team'];
         }
 
-        if (!$teamAuth->teamAuthorized($user, $operation, $this->getResourceName(), $teamId)) {
+        $allowed = $this->getServiceLocator()->get(TeamPermissionChecker::class)
+            ->isAllowed($user, $operation, $this->getResourceName(), (int) $teamId);
+        if (!$allowed) {
             throw new Exception\PermissionDeniedException(sprintf(
                 $this->getTranslator()->translate(
                     'Permission denied for the current user to %1$s a team resource in team_id = %2$s.'

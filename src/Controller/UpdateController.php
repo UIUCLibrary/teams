@@ -6,6 +6,7 @@ use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
 use Teams\Form\TeamForm;
 use Teams\Service\CoreProjectionSync;
+use Teams\Service\TeamPermissionChecker;
 
 class UpdateController extends AbstractActionController
 {
@@ -20,7 +21,7 @@ class UpdateController extends AbstractActionController
      * @param EntityManager $entityManager
      * @param CoreProjectionSync $projection
      */
-    public function __construct(EntityManager $entityManager, CoreProjectionSync $projection)
+    public function __construct(EntityManager $entityManager, CoreProjectionSync $projection, private TeamPermissionChecker $permissions)
     {
         $this->entityManager = $entityManager;
         $this->projection = $projection;
@@ -31,7 +32,7 @@ class UpdateController extends AbstractActionController
         $teamId = $this->params()->fromRoute('id');
 
         // Authorization check before any POST processing.
-        if (!$this->teamAuth()->teamAuthorized($this->identity(), 'update', 'team_user', $teamId)) {
+        if (!$this->permissions->isAllowed($this->identity(), 'update', 'team_user', (int) $teamId)) {
             $this->messenger()->addError("You aren't authorized to edit this team");
             return $this->redirect()->toRoute('admin/teams/detail', ['id' => $teamId]);
         }
