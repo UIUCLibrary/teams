@@ -80,6 +80,7 @@ return [
             \Teams\Service\AclRuleManager::class => \Teams\Service\AclRuleManagerFactory::class,
             \Teams\Service\CoreProjectionSync::class => \Teams\Service\CoreProjectionSyncFactory::class,
             \Teams\Service\TeamContext::class => \Teams\Service\TeamContextFactory::class,
+            \Teams\Service\TeamPermissionChecker::class => \Teams\Service\TeamPermissionCheckerFactory::class,
             \Teams\Service\TeamVisibilityQuery::class => \Teams\Service\TeamVisibilityQueryFactory::class,
             // Wraps API writes and the core-projection update in one transaction (ADR-016).
             'Omeka\ApiManager' => \Teams\Service\ApiManagerFactory::class,
