@@ -499,8 +499,12 @@ SQL;
         if ($vars->resource) {
             $vars->offsetSet('teams', $this->listTeams($vars->resource, 'representation'));
         }
-        $identity = $this->getUser();
-        $user_id = $identity->getId();
+        $context = $this->getServiceLocator()->get(TeamContext::class);
+        $user = $context->currentUser();
+        if ($user === null) {
+            return;
+        }
+        $user_id = $user->getId();
         $default_team = $this->currentTeam();
         if (!$default_team) {
             $messanger = new Messenger();
@@ -571,7 +575,7 @@ SQL;
             $roles[] = $roles;
         }
 
-        $user = $this->getUser();
+        $user = $this->getServiceLocator()->get(TeamContext::class)->currentUser();
         if ($user && in_array($user->getRole(), $roles)) {
             $view = $event->getTarget();
             $params = $view->params();
@@ -1292,9 +1296,8 @@ SQL;
     {
         $view = $event->getTarget();
 
-        if ($has_team = $this->currentTeam()) {
-            $team_id = $has_team->getId();
-        } else {
+        $team_id = $this->getServiceLocator()->get(TeamContext::class)->currentTeamId();
+        if ($team_id === null) {
             $messanger = new Messenger();
             $messanger->addError("You can only make a resource template after you have been added to a team");
             $team_id = 0;
@@ -1553,9 +1556,8 @@ SQL;
      */
     public function siteFormAdd(Event $event)
     {
-        if ($has_team = $this->currentTeam()) {
-            $team_id = $has_team->getId();
-        } else {
+        $team_id = $this->getServiceLocator()->get(TeamContext::class)->currentTeamId();
+        if ($team_id === null) {
             $messanger = new Messenger();
             $messanger->addError("You can only make a site after you have been added to a team");
             $team_id = 0;
@@ -1687,7 +1689,7 @@ SQL;
             $roles[] = $roles;
         }
 
-        $user = $this->getUser();
+        $user = $this->getServiceLocator()->get(TeamContext::class)->currentUser();
         if ($user && in_array($user->getRole(), $roles)) {
             $partials = $event->getParam('partials');
             $partials[] = 'teams/partial/bypass-team-filter-advanced-search-selector';
@@ -2279,8 +2281,13 @@ SQL;
         $teams_exist = $api->search('team')->getTotalResults() > 0;
         $roles_exist = $api->search('team-role')->getTotalResults() > 0;
 
-        $user_role = $this->getUser()->getRole();
-        $has_team = (bool) $this->currentTeam();
+        $context = $this->getServiceLocator()->get(TeamContext::class);
+        $user = $context->currentUser();
+        if ($user === null) {
+            return;
+        }
+        $user_role = $user->getRole();
+        $has_team = $context->currentTeamId() !== null;
         $global_admin = $user_role === 'global_admin';
         $form = $event->getTarget();
 
