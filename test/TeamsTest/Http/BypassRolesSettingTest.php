@@ -71,4 +71,52 @@ class BypassRolesSettingTest extends HttpControllerTestCase
 
         $this->assertResponseStatusCode(200);
     }
+
+    public function testTeamEditPageSurvivesBareStringSetting(): void
+    {
+        $team = $this->createTeam();
+
+        // The setting is a bare string and does not name the admin's role:
+        // the page renders and the notice is shown.
+        $this->setBypassRoles('editor');
+        $this->dispatch('/admin/teams/' . $team->id() . '/update');
+
+        $this->assertResponseStatusCode(200);
+        $this->assertQuery('form#team-update-form');
+        $this->assertStringContainsString(
+            'Users with these roles have broader privileges',
+            $this->getResponse()->getContent()
+        );
+    }
+
+    public function testTeamEditPageOmitsBroaderPrivilegesNoticeForListedRole(): void
+    {
+        $team = $this->createTeam();
+
+        // The admin's own role is in the setting: the notice is omitted.
+        $this->setBypassRoles(['global_admin']);
+        $this->dispatch('/admin/teams/' . $team->id() . '/update');
+
+        $this->assertResponseStatusCode(200);
+        $this->assertQuery('form#team-update-form');
+        $this->assertStringNotContainsString(
+            'Users with these roles have broader privileges',
+            $this->getResponse()->getContent()
+        );
+    }
+
+    public function testConfigFormNormalisesBareStringSetting(): void
+    {
+        $this->setBypassRoles('editor');
+
+        $form = $this->getServiceLocator()->get('FormElementManager')
+            ->get(\Teams\Form\ConfigForm::class);
+
+        // Laminas Element::setAttribute() routes a 'value' attribute into the
+        // element's value, not its attribute bag.
+        $this->assertSame(
+            ['editor'],
+            $form->get('teams_filter_bypass_roles')->getValue()
+        );
+    }
 }

@@ -48,6 +48,9 @@ class UpdateController extends AbstractActionController
         $form->setData($teamRepresentation->getJsonLd());
 
         $bypassTeamFilterRoles = $this->settings()->get('teams_filter_bypass_roles');
+        if (!is_array($bypassTeamFilterRoles)) {
+            $bypassTeamFilterRoles = $bypassTeamFilterRoles === null || $bypassTeamFilterRoles === '' ? [] : [$bypassTeamFilterRoles];
+        }
 
         $view = new ViewModel([
             'team' => $team,

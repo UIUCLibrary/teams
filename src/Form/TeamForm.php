@@ -108,9 +108,10 @@ class TeamForm extends Form
         // --- Secondary resources ---
 
         $bypassRoles = $this->settings->get('teams_filter_bypass_roles');
-        $showAllOptions = is_array($bypassRoles)
-            ? in_array($this->authService->getIdentity()->getRole(), $bypassRoles)
-            : $this->authService->getIdentity()->getRole() === 'global_admin';
+        if (!is_array($bypassRoles)) {
+            $bypassRoles = $bypassRoles === null || $bypassRoles === '' ? [] : [$bypassRoles];
+        }
+        $showAllOptions = in_array($this->authService->getIdentity()->getRole(), $bypassRoles, true);
 
         $this->add([
             'name' => 'recursive_item_sets',
