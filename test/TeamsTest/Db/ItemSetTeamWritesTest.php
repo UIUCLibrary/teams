@@ -3,6 +3,7 @@ namespace TeamsTest\Db;
 
 use Omeka\Api\Representation\ItemSetRepresentation;
 use TeamsTest\DbTestCase;
+use TeamsTest\TeamRolePermissions;
 
 /**
  * Which teams an item set joins when it is created or updated through the
@@ -34,26 +35,61 @@ class ItemSetTeamWritesTest extends DbTestCase
         $this->assertSame([$teamA->id() => 1], $this->teamResourceRows($itemSet->id()));
     }
 
-    /**
-     * Known bug: itemSetCreate reads add_team from the request contents
-     * unconditionally, so creating an item set through the API without the
-     * key raises an "Undefined array key" warning, and the transactional
-     * API manager rolls the whole create back. A fix that defaults the key
-     * would let the create through and fail here.
-     */
-    public function testKnownBugCreateWithoutAddTeamWarnsAndRollsBack(): void
+    public function testCreateWithoutTeamKeyAndNoCurrentTeamAssignsNoTeam(): void
     {
-        try {
-            $this->api()->create('item_sets', [
-                'o:title' => $this->uniqueName('item set'),
-                'o:is_public' => false,
-            ]);
-            $this->fail('Creating an item set without add_team was expected to warn.');
-        } catch (\PHPUnit\Framework\Error\Warning $e) {
-            $this->assertStringContainsString('add_team', $e->getMessage());
-        }
+        $itemSet = $this->api()->create('item_sets', [
+            'o:title' => $this->uniqueName('item set'),
+            'o:is_public' => false,
+        ])->getContent();
 
-        $this->assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM item_set'));
+        $this->assertSame(1, (int) $this->connection()->fetchOne(
+            'SELECT COUNT(*) FROM item_set WHERE id = ?',
+            [$itemSet->id()]
+        ));
+        $this->assertSame([], $this->teamResourceRows($itemSet->id()));
+    }
+
+    public function testCreateWithoutTeamKeyAssignsCreatorsCurrentTeam(): void
+    {
+        $team = $this->createTeam();
+        $this->addUserToTeam($this->currentUser(), $team, $this->createTeamRole(TeamRolePermissions::ALL), true);
+
+        $itemSet = $this->api()->create('item_sets', [
+            'o:title' => $this->uniqueName('item set'),
+            'o:is_public' => false,
+        ])->getContent();
+
+        $this->assertSame([$team->id() => 1], $this->teamResourceRows($itemSet->id()));
+    }
+
+    public function testCreateWithTeamKeyAssignsItemSetToEachTeam(): void
+    {
+        $teamA = $this->createTeam();
+        $teamB = $this->createTeam();
+
+        $itemSet = $this->api()->create('item_sets', [
+            'o:title' => $this->uniqueName('item set'),
+            'o:is_public' => false,
+            'team' => [$teamA->id(), $teamB->id()],
+        ])->getContent();
+
+        $this->assertSame(
+            [$teamA->id() => 1, $teamB->id() => 1],
+            $this->teamResourceRows($itemSet->id())
+        );
+    }
+
+    public function testCreateWithScalarAddTeamAssignsThatTeam(): void
+    {
+        $teamA = $this->createTeam();
+
+        $itemSet = $this->api()->create('item_sets', [
+            'o:title' => $this->uniqueName('item set'),
+            'o:is_public' => false,
+            'add_team' => $teamA->id(),
+        ])->getContent();
+
+        $this->assertSame([$teamA->id() => 1], $this->teamResourceRows($itemSet->id()));
     }
 
     public function testUpdateWithAddTeamAddsTeamKeepingExistingTeams(): void

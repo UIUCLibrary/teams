@@ -1126,17 +1126,27 @@ SQL;
 
         if ($operation == 'create') {
             $response = $event->getParam('response');
-
             $resource = $response->getContent();
-
-            $teams = $request->getContent()['add_team'];
-
-            foreach ($teams as $team_id):
-                $team = $em->getRepository('Teams\Entity\Team')->findOneBy(['id' => $team_id]);
+            $content = $request->getContent();
+            if (array_key_exists('team', $content)) {
+                $teamIds = TeamIds::fromRequestValue($content['team']);
+            } elseif (array_key_exists('add_team', $content)) {
+                $teamIds = TeamIds::fromRequestValue($content['add_team']);
+            } else {
+                // No team explicitly specified: fall back to the creating
+                // user's current team. Resolving the team never writes
+                // (ADR-018).
+                $teamId = $this->getServiceLocator()->get(TeamContext::class)->currentTeamId();
+                $teamIds = $teamId === null ? [] : [$teamId];
+            }
+            foreach ($teamIds as $teamId) {
+                $team = $em->getRepository('Teams\Entity\Team')->findOneBy(['id' => $teamId]);
                 $tr = new TeamResource($team, $resource);
                 $em->persist($tr);
-            endforeach;
-            $em->flush();
+            }
+            if ($teamIds !== []) {
+                $em->flush();
+            }
         }
     }
 
