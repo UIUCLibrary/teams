@@ -3,6 +3,7 @@ namespace Teams\Controller;
 
 use Doctrine\ORM\EntityManager;
 use Omeka\Api\Exception\InvalidArgumentException;
+use Teams\Service\TeamPermissionChecker;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
 
@@ -16,7 +17,7 @@ class DeleteController extends AbstractActionController
     /**
      * @param EntityManager $entityManager
      */
-    public function __construct(EntityManager $entityManager)
+    public function __construct(EntityManager $entityManager, private TeamPermissionChecker $permissions)
     {
         $this->entityManager = $entityManager;
     }
@@ -43,7 +44,7 @@ class DeleteController extends AbstractActionController
             return new ViewModel(['team' => $team]);
         }
 
-        if (!$this->teamAuth()->teamAuthorized($this->identity(), 'delete', 'team')) {
+        if (!$this->permissions->isAllowed($this->identity(), 'delete', 'team')) {
             $this->messenger()->addError("You aren't authorized to delete teams");
             return $this->redirect()->toRoute('admin/teams');
         }
@@ -58,7 +59,8 @@ class DeleteController extends AbstractActionController
 
     public function roleDeleteAction()
     {
-        $user = $this->identity()->getRole();
+        $identity = $this->identity();
+        $user = $identity->getRole();
         $id = $this->params()->fromRoute('id');
         $request = $this->getRequest();
 
@@ -74,7 +76,7 @@ class DeleteController extends AbstractActionController
         if (!$request->isPost()) {
             return $view;
         }
-        if (!$this->teamAuth($user, 'delete', 'role')) {
+        if (!$this->permissions->isAllowed($identity, 'delete', 'role')) {
             $this->messenger()->addError('You are not authorized to delete roles');
             return $view;
         }

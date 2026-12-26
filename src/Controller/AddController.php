@@ -4,6 +4,7 @@ namespace Teams\Controller;
 use Doctrine\ORM\EntityManager;
 use Teams\Form\TeamForm;
 use Teams\Form\TeamRoleForm;
+use Teams\Service\TeamPermissionChecker;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
 
@@ -17,7 +18,7 @@ class AddController extends AbstractActionController
     /**
      * @param EntityManager $entityManager
      */
-    public function __construct(EntityManager $entityManager)
+    public function __construct(EntityManager $entityManager, private TeamPermissionChecker $permissions)
     {
         $this->entityManager = $entityManager;
     }
@@ -42,7 +43,7 @@ class AddController extends AbstractActionController
             return $view;
         }
 
-        if (!$this->teamAuth()->teamAuthorized($this->identity(), 'add', 'team')) {
+        if (!$this->permissions->isAllowed($this->identity(), 'add', 'team')) {
             $this->messenger()->addError("You aren't authorized to add teams");
             return $view;
         }
@@ -126,7 +127,7 @@ class AddController extends AbstractActionController
             return $view;
         }
 
-        if (!$this->teamAuth()->teamAuthorized($this->identity(), 'add', 'role')) {
+        if (!$this->permissions->isAllowed($this->identity(), 'add', 'role')) {
             $this->messenger()->addError("You aren't authorized to add roles");
             return $view;
         }

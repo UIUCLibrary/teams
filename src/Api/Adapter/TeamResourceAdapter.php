@@ -17,7 +17,7 @@ use Omeka\Stdlib\ErrorStore;
 use Omeka\Stdlib\Message;
 use Teams\Api\Representation\TeamResourceRepresentation;
 use Teams\Entity\TeamResource;
-use Teams\Mvc\Controller\Plugin\TeamAuth;
+use Teams\Service\TeamPermissionChecker;
 
 //legacy from deciding how much of the module to expose to the API
 class TeamResourceAdapter extends AbstractTeamEntityAdapter
@@ -426,11 +426,10 @@ class TeamResourceAdapter extends AbstractTeamEntityAdapter
     }
     public function teamAuthority($request, $team, $user, $resource = null)
     {
-        $em = $this->getEntityManager();
         $operation = $request->getOperation();
-        $logger = $this->getServiceLocator()->get('Omeka\Logger');
-        $teamAuth = new TeamAuth($em, $logger);
-        if (!$teamAuth->teamAuthorized($user, $operation, 'resource', $team)) {
+        $allowed = $this->getServiceLocator()->get(TeamPermissionChecker::class)
+            ->isAllowed($user, $operation, 'resource', (int) $team);
+        if (!$allowed) {
             throw new Exception\PermissionDeniedException(sprintf(
                 $this->getTranslator()->translate(
                     'Permission denied for the current user to %1$s a team resource in team_id = %2$s.'
