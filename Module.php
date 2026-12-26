@@ -697,7 +697,8 @@ SQL;
         $request = $event->getParam('request');
         $operation = $request->getOperation();
         $em = $this->getServiceLocator()->get('Omeka\EntityManager');
-        $global = $this->getUser()->getRole() === 'global_admin';
+        $currentUser = $this->getServiceLocator()->get(TeamContext::class)->currentUser();
+        $global = $currentUser !== null && $currentUser->getRole() === 'global_admin';
 
         if ($operation == 'create') {
             $messanger = new Messenger();
@@ -740,7 +741,7 @@ SQL;
                 } else {
                     $team = $teams->findOneBy(['id' => $team_id]);
                     if (!$global) {
-                        $supervisor_id = $this->getUser()->getId();
+                        $supervisor_id = $currentUser?->getId();
                         $auth = $em->getRepository('Teams\Entity\TeamUser')
                             ->findOneBy(['user' => $supervisor_id, 'team' => $team_id])
                             ->getRole()
@@ -799,7 +800,8 @@ SQL;
             $teams = $em->getRepository('Teams\Entity\Team');
 
             //because this is a sidebar instead of a full form, keeping this simple and just using the current team
-            $team = $teams->findOneBy(['id' => $this->currentTeam()]);
+            $teamId = $this->getServiceLocator()->get(TeamContext::class)->currentTeamId();
+            $team = $teamId === null ? null : $teams->findOneBy(['id' => $teamId]);
             if ($team && $asset) {
                 $team_asset = new TeamAsset($team, $asset);
                 $em->persist($team_asset);
@@ -884,7 +886,10 @@ SQL;
         $em = $this->getServiceLocator()->get('Omeka\EntityManager');
         $request = $event->getParam('request');
         $target_user = $request->getId();
-        $current_user = $this->getUser();
+        $current_user = $this->getServiceLocator()->get(TeamContext::class)->currentUser();
+        if ($current_user === null) {
+            return;
+        }
 
         $operation = $request->getOperation();
         $error_store = $event->getParam('errorStore');
@@ -1149,6 +1154,10 @@ SQL;
         $operation = $request->getOperation();
         $error_store = $event->getParam('errorStore');
         $logger = $this->getServiceLocator()->get('Omeka\Logger');
+        $user = $this->getServiceLocator()->get(TeamContext::class)->currentUser();
+        if ($user === null) {
+            return;
+        }
 
         $teamAuth = new TeamAuth($em, $logger);
 
@@ -1156,7 +1165,7 @@ SQL;
             $resource_id = $request->getId();
             $content = $request->getContent();
             foreach ($content['remove_team'] ?? [] as $team_id) {
-                if ($teamAuth->teamAuthorized($this->getUser(), 'delete', 'resource', $team_id)) {
+                if ($teamAuth->teamAuthorized($user, 'delete', 'resource', $team_id)) {
                     $team_resource = $em->getRepository('Teams\Entity\TeamResource')
                         ->findOneBy(['team' => $team_id, 'resource' => $resource_id]);
                     if ($team_resource) {
@@ -1167,7 +1176,7 @@ SQL;
             $em->flush();
             foreach ($content['add_team'] ?? [] as $team_id) {
                 //if the user is authorized to add items to that team
-                if ($teamAuth->teamAuthorized($this->getUser(), 'add', 'resource', $team_id)) {
+                if ($teamAuth->teamAuthorized($user, 'add', 'resource', $team_id)) {
                     $team = $em->getRepository('Teams\Entity\Team')->findOneBy(['id' => $team_id]);
                     if ($team) {
                         $resource = $em->getRepository('Omeka\Entity\Resource')->findOneBy(['id' => $resource_id]);
@@ -1208,7 +1217,8 @@ SQL;
                     //note: don't flush here or the validation is bypassed, which can cause duplicate name icv, see #146
                 }
             } else { # for imports where there is no event triggered, use the users current team
-                $team = $em->getRepository('Teams\Entity\Team')->findOneBy(['id' => $this->currentTeam()]);
+                $teamId = $this->getServiceLocator()->get(TeamContext::class)->currentTeamId();
+                $team = $teamId === null ? null : $em->getRepository('Teams\Entity\Team')->findOneBy(['id' => $teamId]);
                 $trt = new TeamResourceTemplate($team, $resource_template);
                 $em->persist($trt);
                 $em->flush();
@@ -1320,6 +1330,10 @@ SQL;
         $operation = $request->getOperation();
         $logger = $this->getServiceLocator()->get('Omeka\Logger');
         $teamAuth = new TeamAuth($em, $logger);
+        $user = $this->getServiceLocator()->get(TeamContext::class)->currentUser();
+        if ($user === null) {
+            return;
+        }
         if ($operation == 'update') {
             $content = $request->getContent();
             $remove = array_key_exists('remove_team', $content) ? TeamIds::fromRequestValue($content['remove_team']) : [];
@@ -1335,7 +1349,7 @@ SQL;
                 }
                 foreach ($add as $team_id) {
                     //if the user is authorized to add items to that team
-                    if ($teamAuth->teamAuthorized($this->getUser(), 'add', 'resource', $team_id)) {
+                    if ($teamAuth->teamAuthorized($user, 'add', 'resource', $team_id)) {
                         $team = $em->getRepository('Teams\Entity\Team')->findOneBy(['id' => $team_id]);
                         if ($team) {
                             foreach (array_keys($resource_ids) as $resource_id) {
@@ -1351,7 +1365,7 @@ SQL;
                 $em->flush();
 
                 foreach ($remove as $team_id) {
-                    if ($teamAuth->teamAuthorized($this->getUser(), 'delete', 'resource', $team_id)) {
+                    if ($teamAuth->teamAuthorized($user, 'delete', 'resource', $team_id)) {
                         foreach (array_keys($resource_ids) as $resource_id) {
                             $team_resource = $em->getRepository('Teams\Entity\TeamResource')
                                     ->findOneBy(['team' => $team_id, 'resource' => $resource_id]);
@@ -1449,13 +1463,15 @@ SQL;
             } else {
                 // No team explicitly specified (e.g. item stub created via the
                 // sidebar quick-create form). Fall back to the creating user's
-                // current team so the new item is visible to team members.
-                $user = $this->getUser();
+                // team so the new item is visible to team members: the current
+                // team when one is marked, otherwise the team joined first.
+                // Resolving the team never writes (ADR-018).
+                $context = $this->getServiceLocator()->get(TeamContext::class);
+                $user = $context->currentUser();
                 if ($user) {
-                    $teamUser = $em->getRepository('Teams\Entity\TeamUser')
-                        ->findOneBy(['user' => $user->getId(), 'is_current' => 1]);
-                    if ($teamUser) {
-                        $team = $teamUser->getTeam();
+                    $teamId = $context->currentTeamId();
+                    if ($teamId !== null) {
+                        $team = $em->getRepository('Teams\Entity\Team')->findOneBy(['id' => $teamId]);
                         $tr = new TeamResource($team, $resource);
                         $em->persist($tr);
 
