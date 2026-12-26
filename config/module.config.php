@@ -80,6 +80,7 @@ return [
             \Teams\Service\AclRuleManager::class => \Teams\Service\AclRuleManagerFactory::class,
             \Teams\Service\CoreProjectionSync::class => \Teams\Service\CoreProjectionSyncFactory::class,
             \Teams\Service\TeamContext::class => \Teams\Service\TeamContextFactory::class,
+            \Teams\Service\TeamVisibilityQuery::class => \Teams\Service\TeamVisibilityQueryFactory::class,
             // Wraps API writes and the core-projection update in one transaction (ADR-016).
             'Omeka\ApiManager' => \Teams\Service\ApiManagerFactory::class,
         ],
@@ -87,6 +88,8 @@ return [
         // outlive the request (or single API dispatch) they were made for.
         'shared' => [
             \Teams\Service\TeamContext::class => false,
+            // Holds the request-scoped TeamContext; sharing would keep the first user's context across later searches.
+            \Teams\Service\TeamVisibilityQuery::class => false,
         ],
     ],
     'form_elements' => [
