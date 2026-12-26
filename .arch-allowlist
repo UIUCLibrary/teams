@@ -1,6 +1,6 @@
 # Entity manager uses per file outside src/Api/Adapter (bin/arch).
 # This list must only shrink; regenerate with bin/arch --update.
-Module.php:80
+Module.php:79
 src/Acl/TeamRolePermissionAssertion.php:7
 src/Controller/AddController.php:5
 src/Controller/DeleteController.php:6

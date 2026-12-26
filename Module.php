@@ -359,16 +359,20 @@ SQL;
     }
 
     /**
-     * Populates the list of teams users can choose from
-     * for the selector on top of browse/index type pages.
-     * The selector filters the results on  the page by team.
+     * Populates the team selector on top of browse and index pages.
+     *
+     * The selector filters the results on the page by team.
      *
      * @param Event $event
      */
     public function teamSelectorBrowse(Event $event)
     {
-        $identity = $this->getUser();
-        $user_id = $identity->getId();
+        $context = $this->getServiceLocator()->get(TeamContext::class);
+        $user = $context->currentUser();
+        if ($user === null) {
+            return;
+        }
+        $user_id = $user->getId();
         $view = $event->getTarget();
         $vars = $view->vars();
 
@@ -383,17 +387,9 @@ SQL;
         $entityManager = $this->getServiceLocator()->get('Omeka\EntityManager');
         $team_user = $entityManager->getRepository('Teams\Entity\TeamUser');
         $user_teams = $team_user->findBy(['user' => $user_id]);
-        $current_team = $team_user->findOneBy(['user' => $user_id,'is_current' => true]);
-        if ($current_team) {
-            $current_team = $current_team->getTeam()->getName();
-        } elseif ($user_teams) {
-            $current_team = $team_user->findOneBy(['user' => $user_id]);
-            $current_team->setCurrent(true);
-            $entityManager->flush();
-            $current_team = $current_team->getTeam()->getName();
-        } else {
-            $current_team = null;
-        }
+        $teamId = $context->currentTeamId();
+        $team = $teamId === null ? null : $entityManager->find(Team::class, $teamId);
+        $current_team = $team ? $team->getName() : null;
 
         echo $event->getTarget()->partial(
             'teams/partial/team-selector',
@@ -408,18 +404,19 @@ SQL;
      */
     public function teamSelectorAdvancedSearch(Event $event)
     {
-        $identity = $this->getUser();
-        $user_id = $identity->getId();
+        $context = $this->getServiceLocator()->get(TeamContext::class);
+        $user = $context->currentUser();
+        if ($user === null) {
+            return;
+        }
+        $user_id = $user->getId();
 
         $entityManager = $this->getServiceLocator()->get('Omeka\EntityManager');
         $team_user = $entityManager->getRepository('Teams\Entity\TeamUser');
         $user_teams = $team_user->findBy(['user' => $user_id]);
-        $current_team = $team_user->findOneBy(['user' => $user_id,'is_current' => true]);
-        if ($current_team) {
-            $current_team = $current_team->getTeam()->getName();
-        } else {
-            $current_team = null;
-        }
+        $teamId = $context->currentTeamId();
+        $team = $teamId === null ? null : $entityManager->find(Team::class, $teamId);
+        $current_team = $team ? $team->getName() : null;
 
         echo $event->getTarget()->partial(
             'teams/partial/team-selector-adv-search',
@@ -543,36 +540,26 @@ SQL;
         $event->setParam('partials', $partials);
     }
 
-    //TODO: refactor to use the currentTeam() function
-    //need to use the currentTeam() function
-
     /**
-     * Adds the team selector to the admin navigation
+     * Adds the team selector to the admin navigation.
      *
      * @param Event $event
      */
     public function teamSelectorNav(Event $event)
     {
-        if (!$this->getServiceLocator()->get('Omeka\Status')->isSiteRequest()) {
-            if ($identity = $this->getUser()) {
-                $user_id = $identity->getId();
-            } else {
-                $user_id = null;
-            }
-            $entityManager = $this->getServiceLocator()->get('Omeka\EntityManager');
-            $tu = $entityManager->getRepository('Teams\Entity\TeamUser');
-            $ct = $tu->findOneBy(['is_current' => true, 'user' => $user_id]);
-
-            if ($ct) {
-                $ct = $ct->getTeam();
-            } else {
-                $ct = 'None';
-            }
-            echo $event->getTarget()->partial(
-                'teams/partial/team-nav-selector',
-                ['current_team' => $ct]
-            );
+        if ($this->getServiceLocator()->get('Omeka\Status')->isSiteRequest()) {
+            return;
         }
+        $teamId = $this->getServiceLocator()->get(TeamContext::class)->currentTeamId();
+        $entityManager = $this->getServiceLocator()->get('Omeka\EntityManager');
+        $current_team = $teamId === null ? null : $entityManager->find(Team::class, $teamId);
+        if (!$current_team) {
+            $current_team = 'None';
+        }
+        echo $event->getTarget()->partial(
+            'teams/partial/team-nav-selector',
+            ['current_team' => $current_team]
+        );
     }
 
     public function bypassTeamsSortSelector(Event $event)
