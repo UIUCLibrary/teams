@@ -29,9 +29,9 @@ $user_roles = $this->user_roles;
             <!--                <input type="checkbox" class="select-all" aria-label="--><?php //echo $translate('Select all');?><!--">-->
             <th><?php echo $translate('Role Name'); ?></th>
             <th><?php echo $translate('Teams Where You Have This Role'); ?></th>
-            <th><?php echo $translate('Add Team Members?'); ?></th>
+            <th><?php echo $translate('Team Administrator?'); ?></th>
             <th><?php echo $translate('Add Resources?'); ?></th>
-            <th><?php echo $translate('Modify Site?'); ?></th>
+            <th><?php echo $translate('Site Administrator?'); ?></th>
             <th><?php echo $translate('Modify Team Resources?'); ?></th>
             <th><?php echo $translate('Delete Team Resources?'); ?></th>
         </tr>
@@ -64,9 +64,9 @@ $user_roles = $this->user_roles;
                     </ul>
                     <?php endif; ?>
                 </td>
-                <td><input type="checkbox" disabled <?php if ($role->getCanAddUsers()) {?> checked <?php } ?>></td>
+                <td><input type="checkbox" disabled <?php if ($role->getCanAdministerTeam()) {?> checked <?php } ?>></td>
                 <td><input type="checkbox" disabled <?php if ($role->getCanAddItems()) {?> checked<?php } ?>></td>
-                <td><input type="checkbox" disabled <?php if ($role->getCanAddSitePages()) {?> checked<?php } ?>></td>
+                <td><input type="checkbox" disabled <?php if ($role->getCanAdministerSites()) {?> checked<?php } ?>></td>
                 <td><input type="checkbox" disabled <?php if ($role->getCanModifyResources()) {?> checked<?php } ?>></td>
                 <td><input type="checkbox" disabled <?php if ($role->getCanDeleteResources()) {?> checked<?php } ?>></td>
             </tr>

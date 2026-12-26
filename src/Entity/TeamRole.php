@@ -38,9 +38,9 @@ class TeamRole extends AbstractEntity
     protected $team_users;
 
     /**
-     * @Column(type="boolean", nullable=true)
+     * @Column(name="can_administer_team", type="boolean", nullable=true)
      */
-    protected $can_add_users = null;
+    protected $can_administer_team = null;
 
     /**
      * @Column(type="boolean", nullable=true)
@@ -63,9 +63,9 @@ class TeamRole extends AbstractEntity
     protected $can_delete_resources = null;
 
     /**
-     * @Column(type="boolean", nullable=true)
+     * @Column(name="can_administer_sites", type="boolean", nullable=true)
      */
-    protected $can_add_site_pages = null;
+    protected $can_administer_sites = null;
 
     /**
      * @Column(type="text", nullable=true)
@@ -103,14 +103,14 @@ class TeamRole extends AbstractEntity
         return $this->name = $name;
     }
 
-    public function getCanAddUsers()
+    public function getCanAdministerTeam()
     {
-        return $this->can_add_users;
+        return $this->can_administer_team;
     }
 
-    public function setCanAddUsers($bool)
+    public function setCanAdministerTeam($bool)
     {
-        $this->can_add_users = $bool;
+        $this->can_administer_team = $bool;
     }
 
     public function getCanAddItems()
@@ -153,14 +153,14 @@ class TeamRole extends AbstractEntity
         $this->can_delete_resources = $bool;
     }
 
-    public function getCanAddSitePages()
+    public function getCanAdministerSites()
     {
-        return $this->can_add_site_pages;
+        return $this->can_administer_sites;
     }
 
-    public function setCanAddSitePages($bool)
+    public function setCanAdministerSites($bool)
     {
-        $this->can_add_site_pages = $bool;
+        $this->can_administer_sites = $bool;
     }
 
     public function getTeamUsers()

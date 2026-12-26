@@ -74,7 +74,7 @@ CREATE TABLE team (id INT AUTO_INCREMENT NOT NULL, name VARCHAR(240) NOT NULL, d
         $conn->exec('
 CREATE TABLE team_user (team_id INT NOT NULL, user_id INT NOT NULL, role_id INT DEFAULT NULL, is_current TINYINT(1) DEFAULT NULL, id INT NOT NULL AUTO_INCREMENT, UNIQUE INDEX UNIQ_5C722232BF396750 (id), INDEX IDX_5C722232296CD8AE (team_id), INDEX IDX_5C722232A76ED395 (user_id), INDEX IDX_5C722232D60322AC (role_id), UNIQUE INDEX active_team (is_current, user_id), PRIMARY KEY(team_id, user_id)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci` ENGINE = InnoDB;');
         $conn->exec('
-CREATE TABLE team_role (id INT AUTO_INCREMENT NOT NULL, name VARCHAR(240) NOT NULL, can_add_users TINYINT(1) DEFAULT NULL, can_add_items TINYINT(1) DEFAULT NULL, can_add_itemsets TINYINT(1) DEFAULT NULL, can_modify_resources TINYINT(1) DEFAULT NULL, can_delete_resources TINYINT(1) DEFAULT NULL, can_add_site_pages TINYINT(1) DEFAULT NULL, comment LONGTEXT DEFAULT NULL, UNIQUE INDEX UNIQ_86887E115E237E06 (name), PRIMARY KEY(id)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci` ENGINE = InnoDB;');
+CREATE TABLE team_role (id INT AUTO_INCREMENT NOT NULL, name VARCHAR(240) NOT NULL, can_administer_team TINYINT(1) DEFAULT NULL, can_add_items TINYINT(1) DEFAULT NULL, can_add_itemsets TINYINT(1) DEFAULT NULL, can_modify_resources TINYINT(1) DEFAULT NULL, can_delete_resources TINYINT(1) DEFAULT NULL, can_administer_sites TINYINT(1) DEFAULT NULL, comment LONGTEXT DEFAULT NULL, UNIQUE INDEX UNIQ_86887E115E237E06 (name), PRIMARY KEY(id)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci` ENGINE = InnoDB;');
         $conn->exec('
 CREATE TABLE team_asset (team_id INT NOT NULL, asset_id INT NOT NULL, INDEX IDX_C5A9131C296CD8AE (team_id), INDEX IDX_C5A9131C5DA1941 (asset_id), PRIMARY KEY(team_id, asset_id)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci` ENGINE = InnoDB;');
         $conn->exec('
@@ -210,6 +210,17 @@ SQL;
             if ($globalSettings->get('teams_site_admin_make_user') === null) {
                 $globalSettings->set('teams_site_admin_make_user', '1');
             }
+        }
+        // Only rename when upgrading to 4.3.0 or later: the tests for the
+        // 4.2.1 step call upgrade() with an older target version against a
+        // schema that already has the new column names.
+        if (version_compare($oldVersion, '4.3.0', '<')
+            && version_compare($newVersion, '4.3.0', '>=')) {
+            // Team-role flags renamed to say what they grant: the team
+            // administrator and the site administrator of the team's sites.
+            $connection = $serviceLocator->get('Omeka\Connection');
+            $connection->exec('ALTER TABLE team_role CHANGE can_add_users can_administer_team TINYINT(1) DEFAULT NULL');
+            $connection->exec('ALTER TABLE team_role CHANGE can_add_site_pages can_administer_sites TINYINT(1) DEFAULT NULL');
         }
     }
 
@@ -745,7 +756,7 @@ SQL;
                         $auth = $em->getRepository('Teams\Entity\TeamUser')
                             ->findOneBy(['user' => $supervisor_id, 'team' => $team_id])
                             ->getRole()
-                            ->getCanAddUsers();
+                            ->getCanAdministerTeam();
                         if (!$auth) {
                             $messanger->addError(sprintf("You don't have permission to add users to that team %s", $team->getName()));
                             continue;

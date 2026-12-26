@@ -46,7 +46,7 @@ class TeamSelect extends Select
         //normal users, but not for admins doing maintenance or adding new users to a team
         foreach ($team_users as $team_user) {
             if ($this->getOption('add_user_auth')) {
-                if (!$team_user->getRole()->getCanAddUsers()) {
+                if (!$team_user->getRole()->getCanAdministerTeam()) {
                     continue;
                 }
             }

@@ -25,12 +25,12 @@ class TeamRoleRepresentation extends AbstractEntityRepresentation
             'id' => $this->id(),
             'name' => $this->name(),
             'comment' => $this->getComment(),
-            'can_add_users' => $this->canAddUsers(),
+            'can_administer_team' => $this->canAdministerTeam(),
             'can_add_items' => $this->canAddItems(),
             'can_add_itemsets' => $this->canAddItemsets(),
             'can_modify_resources' => $this->canModifyResources(),
             'can_delete_resources' => $this->canDeleteResources(),
-            'can_add_site_pages' => $this->canAddSitePages(),
+            'can_administer_sites' => $this->canAdministerSites(),
         ];
     }
 
@@ -53,10 +53,10 @@ class TeamRoleRepresentation extends AbstractEntityRepresentation
         return $this->resource->getComment();
     }
 
-    public function canAddUsers()
+    public function canAdministerTeam()
     {
 
-        return $this->resource->getCanAddUsers();
+        return $this->resource->getCanAdministerTeam();
     }
 
     public function canAddItems()
@@ -83,10 +83,10 @@ class TeamRoleRepresentation extends AbstractEntityRepresentation
         return $this->resource->getCanDeleteResources();
     }
 
-    public function canAddSitePages()
+    public function canAdministerSites()
     {
 
-        return $this->resource->getCanAddSitePages();
+        return $this->resource->getCanAdministerSites();
     }
 
     public function resources()
