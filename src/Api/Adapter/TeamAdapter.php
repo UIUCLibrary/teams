@@ -342,6 +342,10 @@ class TeamAdapter extends AbstractEntityAdapter
     public function validateEntity(EntityInterface $entity, ErrorStore $errorStore)
     {
         $name = $entity->getName();
+        if ($name === null || trim((string) $name) === '') {
+            $errorStore->addError('o:name', 'A group must have a name.'); // @translate
+            return;
+        }
         if (!$this->isUnique($entity, ['name' => $name])) {
             $errorStore->addError('o:name', new Message(
                 'The name "%s" is already taken.', // @translate
@@ -387,7 +391,9 @@ class TeamAdapter extends AbstractEntityAdapter
     {
         $data = $request->getContent();
         if (array_key_exists('o:name', $data)) {
-            $result = $this->validateName($data['o:name'], $errorStore);
+            $this->validateName($data['o:name'], $errorStore);
+        } elseif (Request::CREATE === $request->getOperation()) {
+            $errorStore->addError('o:name', 'A group must have a name.'); // @translate
         }
     }
 
