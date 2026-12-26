@@ -14,10 +14,21 @@ use TeamsTest\TeamRolePermissions;
  * ResourcePagesUiTest and BrowseAndSearchUiTest, which pin the Teams UI
  * injected into core Omeka pages.
  *
- * The core ACL rules registered by AclRuleManager let every role reach the
- * index, teamDetail and currentTeam actions of the Index controller; all
- * other Teams routes are global_admin-only, and the ACL denial surfaces
- * from dispatch as an exception (the app would render it as a 403).
+ * The rules AclRuleManager registers on the core ACL grant every role the
+ * index, teamDetail and currentTeam privileges of Teams\Controller\Index,
+ * and grant global_admin everything else; the ACL denial surfaces from
+ * dispatch as an exception (the app would render it as a 403). Per route, a
+ * reader should expect an editor team member to:
+ * - reach /admin/teams (Index::index) and be turned away from every other
+ *   Teams controller route, including /admin/teams/current, which dispatches
+ *   Update::currentTeam and so is checked against Teams\Controller\Update,
+ *   not against the Index privilege the rule above names;
+ * - be denied the role actions (Index::roleIndex and Index::roleDetail) and
+ *   the item batch/delete routes (Index::batch-delete, Index::batch-delete-all);
+ * - be turned away from /admin/trash too: Teams\Controller\Trash is not
+ *   listed under acl_resources, so no rule can grant a non-admin role access
+ *   to it and Laminas' default deny applies (only global_admin's role-wide
+ *   rule reaches it).
  */
 class TeamsPagesTest extends HttpControllerTestCase
 {
@@ -206,8 +217,9 @@ class TeamsPagesTest extends HttpControllerTestCase
     {
         $item = $this->createItem();
 
-        // The action builds this URL with route params the admin route
-        // template ignores, so the Location ends up as /admin/Index.
+        // The URL keeps the controller param of the current match ("Index",
+        // the Teams controller), and browse is admin/default's default action,
+        // so its optional /:action segment collapses: /admin/Index.
         $this->dispatch('/admin/item/' . $item->id() . '/delete');
 
         $this->assertResponseStatusCode(302);
@@ -313,9 +325,39 @@ class TeamsPagesTest extends HttpControllerTestCase
         $this->assertRouteDeniedByAcl('/admin/teams/roles', 'roleIndex action of the Teams\Controller\Index controller');
     }
 
+    public function testEditorMemberCannotOpenNestedRolesRoute(): void
+    {
+        $this->editorInTeam(TeamRolePermissions::ALL);
+
+        // The nested child reaches the same roleIndex action as /admin/teams/roles.
+        $this->assertRouteDeniedByAcl('/admin/teams/roles/roles', 'roleIndex action of the Teams\Controller\Index controller');
+    }
+
+    public function testEditorMemberCannotOpenRoleDetailPage(): void
+    {
+        [, $role] = $this->editorInTeam(TeamRolePermissions::ALL);
+
+        $this->assertRouteDeniedByAcl(
+            '/admin/teams/roles/' . $role->id(),
+            'roleDetail action of the Teams\Controller\Index controller'
+        );
+    }
+
+    public function testEditorMemberCannotOpenRoleUpdateForm(): void
+    {
+        [, $role] = $this->editorInTeam(TeamRolePermissions::ALL);
+
+        // The ACL turns the member away before dispatch reaches the missing
+        // roleUpdate action that 404s for the global admin.
+        $this->assertRouteDeniedByAcl(
+            '/admin/teams/roles/' . $role->id() . '/update',
+            'roleUpdate action of the Teams\Controller\Update controller'
+        );
+    }
+
     public function testEditorMemberCannotOpenAllTeamsPage(): void
     {
-        $this->editorInTeam(TeamRolePermissions::NONE);
+        $this->editorInTeam(TeamRolePermissions::ALL);
 
         $this->assertRouteDeniedByAcl('/admin/teams/all', 'all action of the Teams\Controller\Index controller');
     }
@@ -348,6 +390,34 @@ class TeamsPagesTest extends HttpControllerTestCase
         $this->assertRouteDeniedByAcl(
             '/admin/item/batch-delete',
             'batch-delete action of the Teams\Controller\Index controller'
+        );
+    }
+
+    public function testEditorMemberCannotOpenBatchDeleteAllRoute(): void
+    {
+        $this->editorInTeam(TeamRolePermissions::ALL);
+
+        $this->assertRouteDeniedByAcl(
+            '/admin/item/batch-delete-all',
+            'batch-delete-all action of the Teams\Controller\Index controller'
+        );
+    }
+
+    /**
+     * Teams\Controller\Trash is absent from the module's acl_resources, so no
+     * rule grants any non-admin role access to it and Laminas' default deny
+     * turns the member away before indexAction runs its own global_admin check.
+     */
+    public function testEditorMemberCannotOpenTrashPage(): void
+    {
+        $team = $this->createTeam();
+        // A team-linked item rules out the empty orphan query as the cause.
+        $this->createItem([$team->id()]);
+        $this->editorInTeam(TeamRolePermissions::ALL);
+
+        $this->assertRouteDeniedByAcl(
+            '/admin/trash',
+            'index action of the Teams\Controller\Trash controller'
         );
     }
 
