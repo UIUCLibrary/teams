@@ -142,12 +142,11 @@ class VisibilityItemsTest extends DbTestCase
     }
 
     /**
-     * Known bug: searching items as a user who has team memberships but none
-     * marked current writes is_current to the team_user table, because
-     * Module::currentTeam() marks the first membership current during the
-     * read. The item still becomes visible.
+     * A search by a member with no current team shows the first team's
+     * items and leaves is_current unset: the read no longer marks the
+     * membership current (ADR-018).
      */
-    public function testKnownBugSearchMarksFirstMembershipCurrent(): void
+    public function testSearchWithNoCurrentTeamShowsItemsWithoutMarkingMembership(): void
     {
         $team = $this->createTeam();
         $item = $this->createItem([$team->id()]);
@@ -163,16 +162,13 @@ class VisibilityItemsTest extends DbTestCase
 
         $ids = $this->searchItemIdsAs($user);
 
-        // The read itself marked the membership current, leaving an
-        // unprojected change for the request's finish event to apply.
-        $this->applyProjection();
         $currentAfter = (int) $this->connection()->fetchOne(
             'SELECT COUNT(*) FROM team_user WHERE user_id = ? AND is_current = 1',
             [$user->getId()]
         );
 
         $this->assertSame(0, $currentBefore);
-        $this->assertSame(1, $currentAfter);
+        $this->assertSame(0, $currentAfter);
         $this->assertSame([$item->id()], $ids);
     }
 }

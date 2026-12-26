@@ -127,13 +127,11 @@ class VisibilityContextTest extends DbTestCase
     }
 
     /**
-     * Known bug: a search by a member with no current team writes
-     * is_current to their first team_user row, because Module::currentTeam()
-     * marks it during the read. The search is then filtered by that team.
-     * With several memberships this pins which row is chosen: the first
-     * (lowest-id) one, i.e. the team joined first.
+     * A search by a member with no current team filters by their first
+     * (lowest-id) membership - the team joined first - without writing:
+     * reads never mark is_current (ADR-018).
      */
-    public function testKnownBugSearchMarksFirstJoinedTeamCurrentAndFiltersToIt(): void
+    public function testSearchWithNoCurrentTeamFiltersByFirstJoinedTeamWithoutWriting(): void
     {
         $teamA = $this->createTeam();
         $teamB = $this->createTeam();
@@ -148,16 +146,11 @@ class VisibilityContextTest extends DbTestCase
         $this->assertSame(0, $this->countTeamUsers($user->getId(), true));
 
         $ids = $this->searchIds('items');
-        // The marking bypasses the projection pipeline; apply it as the
-        // request-finish backstop would.
-        $this->applyProjection();
 
-        $markedTeam = (int) $this->connection()->fetchOne(
-            'SELECT team_id FROM team_user WHERE user_id = ? AND is_current = 1',
-            [$user->getId()]
-        );
-        $this->assertSame($teamA->id(), $markedTeam);
+        // The first membership scopes the filter, and the read leaves no
+        // is_current marking behind.
         $this->assertSame([$itemA], $ids);
+        $this->assertSame(0, $this->countTeamUsers($user->getId(), true));
     }
 
     public function testTeamIdSearchOverridesTheCurrentTeam(): void
