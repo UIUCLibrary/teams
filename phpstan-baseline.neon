@@ -133,12 +133,6 @@ parameters:
 			path: src/Acl/TeamRolePermissionAssertion.php
 
 		-
-			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:getTeam\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Acl/TeamRolePermissionAssertion.php
-
-		-
 			message: '#^Method Teams\\Api\\Adapter\\AbstractTeamEntityAdapter\:\:batchCreate\(\) should return Omeka\\Api\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
