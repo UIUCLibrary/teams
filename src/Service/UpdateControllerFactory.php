@@ -11,8 +11,8 @@ class UpdateControllerFactory implements FactoryInterface
     {
         return new UpdateController(
             $services->get('Omeka\EntityManager'),
-            $services->get(CoreProjectionSync::class),
-            $services->get(TeamPermissionChecker::class)
+            $services->get(TeamPermissionChecker::class),
+            $services->get(TeamUserService::class)
         );
     }
 }

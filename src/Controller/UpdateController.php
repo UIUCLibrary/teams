@@ -5,8 +5,8 @@ use Doctrine\ORM\EntityManager;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
 use Teams\Form\TeamForm;
-use Teams\Service\CoreProjectionSync;
 use Teams\Service\TeamPermissionChecker;
+use Teams\Service\TeamUserService;
 
 class UpdateController extends AbstractActionController
 {
@@ -15,16 +15,9 @@ class UpdateController extends AbstractActionController
      */
     protected $entityManager;
 
-    protected CoreProjectionSync $projection;
-
-    /**
-     * @param EntityManager $entityManager
-     * @param CoreProjectionSync $projection
-     */
-    public function __construct(EntityManager $entityManager, CoreProjectionSync $projection, private TeamPermissionChecker $permissions)
+    public function __construct(EntityManager $entityManager, private TeamPermissionChecker $permissions, private TeamUserService $teamUsers)
     {
         $this->entityManager = $entityManager;
-        $this->projection = $projection;
     }
 
     public function teamUpdateAction()
@@ -110,26 +103,10 @@ class UpdateController extends AbstractActionController
 
         if ($request->isPost()) {
             $data = $request->getPost();
-            $em = $this->entityManager;
-            $teamUserRepo = $em->getRepository('Teams\Entity\TeamUser');
-
-            $new_current = $teamUserRepo->findOneBy(['user' => $user_id, 'team' => $data['team_id']]);
-            if ($new_current) {
-                // One update marks the membership current: the user's
-                // highest rank plus one. There is no old membership to
-                // clear; the current team is derived from the rank.
-                $maxRank = (int) $em->getConnection()->fetchOne(
-                    'SELECT COALESCE(MAX(current_rank), 0) FROM team_user WHERE user_id = ?',
-                    [$user_id]
-                );
-                $new_current->setCurrentRank($maxRank + 1);
-                $em->flush();
-                // Written outside the API, so apply the default-sites change now.
-                $this->projection->flushPending();
-            } else {
+            $switched = $this->teamUsers->setCurrentTeam((int) $user_id, (int) ($data['team_id'] ?? 0));
+            if (!$switched) {
                 $this->messenger()->addError("Team not found");
             }
-
             return $this->redirect()->toUrl($this->localReturnUrl($data['return_url'] ?? null));
         }
     }

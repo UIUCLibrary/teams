@@ -6,7 +6,7 @@ src/Controller/AddController.php:5
 src/Controller/DeleteController.php:6
 src/Controller/IndexController.php:17
 src/Controller/TrashController.php:4
-src/Controller/UpdateController.php:6
+src/Controller/UpdateController.php:4
 src/Form/Element/AllItemSetSelect.php:1
 src/Form/Element/AllSiteSelect.php:1
 src/Form/Element/AllSiteSelectOrdered.php:8
