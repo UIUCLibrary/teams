@@ -9,18 +9,33 @@ use Laminas\Permissions\Acl\Role\RoleInterface;
 use Laminas\Authentication\AuthenticationService;
 use Doctrine\ORM\EntityManager;
 use Omeka\Entity\EntityInterface;
-use Omeka\Mvc\Status;
+use Omeka\Entity\User;
 use Teams\Entity\TeamUser;
+use Teams\Service\TeamPermissionChecker;
 
 /**
- * ACL assertion for team-based authorization.
+ * ACL bridge between the Laminas ACL and TeamPermissionChecker.
  *
- * This assertion enforces that users can only access resources that belong to their current team,
- * and that their role within that team permits the requested action. It handles various resource
- * types including Items, Sites, Media, and Team-specific entities.
+ * AclRuleManager registers this assertion only for the two domains it
+ * polices: the resource domain (ITEM, ITEM_SET, MEDIA, ASSET,
+ * RESOURCE_TEMPLATE entities and their adapters, plus the Teams team
+ * resource entities) and the site domain (SITE, SITE_PAGE entities and
+ * their adapters). For those classes it maps the requested privilege onto
+ * TeamPermissionChecker::isAllowed(); the checker's rule table is the only
+ * policy the assertion applies. The Teams entity classes outside the two
+ * domains (Team, TeamRole, TeamUser, TeamSite) are never registered with
+ * this assertion — TeamRole is allowed to global admins directly in
+ * AclRuleManager — so they are not policed here.
  *
- * The assertion is used with AssertionNegation in ACL deny rules, creating a pattern where
- * access is denied unless the assertion grants permission (double-negative pattern).
+ * Read and search of a resource in the user's current team are always
+ * allowed (visibility is a workspace scope, not a permission).
+ *
+ * The current team is the user's is_current membership, else the team they
+ * joined first; a user without any membership is denied everything.
+ *
+ * The assertion is used with AssertionNegation in ACL deny rules, creating
+ * a pattern where access is denied unless the assertion grants permission
+ * (double-negative pattern).
  */
 class TeamRolePermissionAssertion implements AssertionInterface
 {
@@ -79,6 +94,36 @@ class TeamRolePermissionAssertion implements AssertionInterface
     ];
 
     /**
+     * Every resource-domain class this assertion polices: the resource
+     * entities and adapters merged.
+     */
+    private const RESOURCE_DOMAINS = [
+        \Omeka\Entity\Item::class,
+        \Omeka\Entity\ItemSet::class,
+        \Omeka\Entity\Media::class,
+        \Omeka\Entity\Asset::class,
+        \Omeka\Entity\ResourceTemplate::class,
+        \Teams\Entity\TeamResource::class,
+        \Teams\Entity\TeamAsset::class,
+        \Omeka\Api\Adapter\ItemAdapter::class,
+        \Omeka\Api\Adapter\ItemSetAdapter::class,
+        \Omeka\Api\Adapter\MediaAdapter::class,
+        \Omeka\Api\Adapter\AssetAdapter::class,
+        \Omeka\Api\Adapter\ResourceTemplateAdapter::class,
+    ];
+
+    /**
+     * Every site-domain class this assertion polices: the site entities and
+     * adapters merged.
+     */
+    private const SITE_DOMAINS = [
+        \Omeka\Entity\Site::class,
+        \Omeka\Entity\SitePage::class,
+        \Omeka\Api\Adapter\SiteAdapter::class,
+        \Omeka\Api\Adapter\SitePageAdapter::class,
+    ];
+
+    /**
      * @var AuthenticationService
      */
     protected AuthenticationService $auth;
@@ -89,27 +134,33 @@ class TeamRolePermissionAssertion implements AssertionInterface
     protected EntityManager $entityManager;
 
     /**
-     * @var Status
+     * @var TeamPermissionChecker
      */
-    protected Status $status;
+    protected TeamPermissionChecker $checker;
 
     /**
      * @param AuthenticationService $auth
      * @param EntityManager $entityManager
-     * @param Status $status
+     * @param TeamPermissionChecker $checker
      */
     public function __construct(
         AuthenticationService $auth,
         EntityManager $entityManager,
-        Status $status
+        TeamPermissionChecker $checker
     ) {
         $this->auth = $auth;
         $this->entityManager = $entityManager;
-        $this->status = $status;
+        $this->checker = $checker;
     }
 
     /**
-     * Assert whether the current user has permission based on team membership and role.
+     * Assert whether the current user may perform the privilege on the
+     * resource, per the team permission rule table.
+     *
+     * Creates and batch operations never need the resource-in-team test:
+     * the resource does not belong to a team yet (create), or the batch
+     * privileges only control form controls (batch update and delete,
+     * which in practice run as a series of individual operations).
      *
      * @param Acl $acl
      * @param RoleInterface|null $role
@@ -124,116 +175,58 @@ class TeamRolePermissionAssertion implements AssertionInterface
         $privilege = null
     ): bool {
         $user = $this->auth->getIdentity();
-        if (!$user) {
+        if (!$user instanceof User) {
             return false;
         }
 
-        $teamUser = $this->entityManager->getRepository(TeamUser::class)
-            ->findOneBy(['is_current' => true, 'user' => $user->getId()]);
-
-        if (!$teamUser) {
-            // User has no active team, so they cannot perform any team-restricted actions.
-            return false;
-        }
-
-        $teamUserRole = $teamUser->getRole();
         $resourceClass = $this->getResourceClass($resource);
-
-        // Get combined resource domains dynamically
-        $resourceDomains = array_merge(self::RESOURCE_ENTITIES_FOR_ACL, self::RESOURCE_ADAPTERS_FOR_ACL);
-        $siteResourceDomains = array_merge(self::SITE_ENTITIES_FOR_ACL, self::SITE_ADAPTERS_FOR_ACL);
-
-        // For 'create' actions, we only check if the user's role has permission,
-        // as the resource doesn't belong to a team yet.
-        if ($privilege == 'create') {
-            if (in_array($resourceClass, $siteResourceDomains)) {
-                return (bool) $teamUserRole->getCanAdministerSites();
-            } elseif (in_array($resourceClass, $resourceDomains)) {
-                return (bool) $teamUserRole->getCanAddItems();
-            } else {
-                // Other resources are not part of this scope
-                return false;
-            }
-        }
-
-        //In practice, batch operations are handled as a series of individual operations,
-        //but the batch privileges are checked first and used to control certain form controls
-        if (in_array($privilege, ['batch_delete', 'batch_delete_all'])) {
-            return (bool) $teamUserRole->getCanDeleteResources();
-        }
-        if (in_array($privilege, ['batch_update', 'batch_update_all'])) {
-            return (bool) $teamUserRole->getCanModifyResources();
-        }
-
-        // For all other actions, check if the resource is in the user's current team
-        if (!$this->isResourceInTeam($resource, $teamUser)) {
+        if (in_array($resourceClass, self::RESOURCE_DOMAINS, true)) {
+            $domain = 'resource';
+        } elseif (in_array($resourceClass, self::SITE_DOMAINS, true)) {
+            $domain = 'site';
+        } else {
+            // A class outside the two policed domains (e.g. Job, Property)
+            // is not authorized by this assertion.
             return false;
         }
 
-        // The resource is in the team. Now check if the team role grants the specific privilege.
-        $isAuthorized = false;
-
-        if (in_array($resourceClass, $resourceDomains)) {
-            switch ($privilege) {
-                case 'delete':
-                case 'batch_delete':
-                    $isAuthorized = (bool) $teamUserRole->getCanDeleteResources();
-                    break;
-                case 'update':
-                    $isAuthorized = (bool) $teamUserRole->getCanModifyResources();
-                    break;
-                case 'read':
-                case 'search':
-                    $isAuthorized = true; // If it's in the team, they can read it.
-                    break;
-            }
-        } elseif (in_array($resourceClass, $siteResourceDomains)) {
-            switch ($privilege) {
-                case 'delete':
-                case 'batch_delete':
-                case 'update':
-                    $isAuthorized = (bool) $teamUserRole->getCanAdministerSites();
-                    break;
-                case 'read':
-                    $isAuthorized = true;
-                    break;
-            }
-        } elseif ($resourceClass == \Teams\Entity\Team::class || $resourceClass == \Teams\Entity\TeamRole::class) {
-            switch ($privilege) {
-                case 'create':
-                case 'delete':
-                case 'batch_delete':
-                    $isAuthorized = false; // Only global admins can do this.
-                    break;
-                case 'update':
-                    $isAuthorized = (bool) $teamUserRole->getCanAdministerTeam();
-                    break;
-                case 'read':
-                    $isAuthorized = true;
-                    break;
-            }
-        } elseif ($resourceClass == \Teams\Entity\TeamSite::class) {
-            $isAuthorized = ($privilege == 'read') ? true : (bool) $teamUserRole->getCanAdministerSites();
-        } elseif ($resourceClass == TeamUser::class) {
-            switch ($privilege) {
-                case 'create':
-                case 'delete':
-                    $isAuthorized = (bool) $teamUserRole->getCanAdministerTeam();
-                    break;
-                case 'read':
-                    $isAuthorized = true;
-                    break;
-                default:
-                    $isAuthorized = false;
-            }
-        } else {
-
-            // If it's a resource we don't explicitly police (e.g., Job, Property),
-            // this assertion does not authorize it.
-            $isAuthorized = false;
+        if ($privilege === 'create') {
+            return $this->checker->isAllowed($user, 'add', $domain);
+        }
+        if (in_array($privilege, ['batch_delete', 'batch_delete_all'], true)) {
+            return $this->checker->isAllowed($user, 'delete', $domain);
+        }
+        if (in_array($privilege, ['batch_update', 'batch_update_all'], true)) {
+            return $this->checker->isAllowed($user, 'update', $domain);
         }
 
-        return $isAuthorized;
+        $teamUser = $this->currentMembership($user);
+        if ($teamUser === null || !$this->isResourceInTeam($resource, $teamUser)) {
+            return false;
+        }
+
+        if ($privilege === 'read' || ($privilege === 'search' && $domain === 'resource')) {
+            return true;
+        }
+        if ($privilege === 'update' || $privilege === 'delete') {
+            return $this->checker->isAllowed($user, $privilege, $domain, $teamUser->getTeam()->getId());
+        }
+        return false;
+    }
+
+    /**
+     * Returns the user's current team membership: the is_current row when
+     * one exists, else the team joined first (lowest team_user id).
+     *
+     * MySQL sorts 1 before NULL in DESC order, so the is_current row wins.
+     *
+     * @param User $user
+     * @return TeamUser|null
+     */
+    private function currentMembership(User $user): ?TeamUser
+    {
+        return $this->entityManager->getRepository(TeamUser::class)
+            ->findOneBy(['user' => $user->getId()], ['is_current' => 'DESC', 'id' => 'ASC']);
     }
 
     /**
@@ -245,13 +238,13 @@ class TeamRolePermissionAssertion implements AssertionInterface
      * - Resource is not found in the team's resource associations
      *
      * Requires an entity instance to verify team membership because it needs to access
-     * entity-specific methods like getId(), getSite(), getTeam(), and getResource().
+     * entity-specific methods like getId(), getSite(), and getResource().
      *
      * @param mixed $resource The resource to check (accepts ResourceInterface or entity instances)
-     * @param TeamUser $team_user The user's team membership record
+     * @param TeamUser $teamUser The user's current team membership record
      * @return bool True if the resource belongs to the user's team, false otherwise
      */
-    private function isResourceInTeam(mixed $resource, TeamUser $team_user): bool
+    private function isResourceInTeam(mixed $resource, TeamUser $teamUser): bool
     {
         // Can't verify team membership without an actual entity instance
         if ($resource instanceof GenericResource) {
@@ -264,8 +257,7 @@ class TeamRolePermissionAssertion implements AssertionInterface
         }
 
         $fk_id = $resource->getId();
-        $team = $team_user->getTeam();
-        $user = $team_user->getUser();
+        $team = $teamUser->getTeam();
         $res_class = $this->getResourceClass($resource);
 
         if (in_array($res_class, self::ITEM_ENTITIES)) {
@@ -285,25 +277,15 @@ class TeamRolePermissionAssertion implements AssertionInterface
             $teamsRepo = 'Teams\Entity\TeamResourceTemplate';
             $fk = 'resource_template';
             $criteria = ['team' => $team->getId(), $fk => $fk_id];
-        } elseif ($res_class == 'Teams\Entity\Team') {
-            $teamsRepo = 'Teams\Entity\TeamUser';
-            $fk = 'user';
-            $criteria = ['team' => $team->getId(), $fk => $user->getId()];
-        } elseif ($res_class == 'Teams\Entity\TeamSite') {
-            $teamsRepo = 'Teams\Entity\TeamUser';
-            $fk = 'user';
-            $criteria = ['team' => $resource->getTeam()->getId(), $fk => $user->getId()];
         } elseif ($res_class == 'Teams\Entity\TeamResource') {
             $teamsRepo = 'Teams\Entity\TeamResource';
             $fk = 'resource';
             $fk_id = $resource->getResource()->getId();
             $criteria = ['team' => $team->getId(), $fk => $fk_id];
         } else {
-            /*
-             * TeamRole is only accessible by global admin so doesn't need to be checked.
-             * Other classes should be controlled by their respective modules and components
-             * and should not be using this assertion.
-             */
+            // Classes this method does not list (Asset, TeamAsset, and
+            // anything outside the two policed domains) are not verifiable
+            // here, so they are not in the team.
             return false;
         }
         $team_resource = $this->entityManager->getRepository($teamsRepo)
