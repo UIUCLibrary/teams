@@ -24,13 +24,13 @@ class UserUpdateTeamsTest extends DbTestCase
             'o-module-teams:DefaultTeam' => $teamB->id(),
         ]);
 
-        $this->assertSame(1, (int) $this->membershipRow($teamA->id(), $user->getId())['is_current']);
-        $this->assertNull($this->membershipRow($teamB->id(), $user->getId())['is_current']);
+        $this->assertSame($teamA->id(), $this->currentTeamId($user->getId()));
     }
 
     /**
-     * The team the user stops being current in is cleared to NULL, not 0, so
-     * the unique user_id+is_current constraint stays satisfiable.
+     * Switching the default team is one rank update on the target
+     * membership; the old membership keeps its rank and simply stops being
+     * the greatest one.
      */
     public function testGlobalAdminChangesDefaultTeam(): void
     {
@@ -42,8 +42,7 @@ class UserUpdateTeamsTest extends DbTestCase
             'o-module-teams:DefaultTeam' => $teamB->id(),
         ]);
 
-        $this->assertSame(1, (int) $this->membershipRow($teamB->id(), $user->getId())['is_current']);
-        $this->assertNull($this->membershipRow($teamA->id(), $user->getId())['is_current']);
+        $this->assertSame($teamB->id(), $this->currentTeamId($user->getId()));
     }
 
     public function testUserChangesOwnDefaultTeam(): void
@@ -57,8 +56,7 @@ class UserUpdateTeamsTest extends DbTestCase
             'o-module-teams:DefaultTeam' => $teamB->id(),
         ]);
 
-        $this->assertSame(1, (int) $this->membershipRow($teamB->id(), $user->getId())['is_current']);
-        $this->assertNull($this->membershipRow($teamA->id(), $user->getId())['is_current']);
+        $this->assertSame($teamB->id(), $this->currentTeamId($user->getId()));
     }
 
     public function testSiteAdminCannotChangeAnotherUsersDefaultTeam(): void
@@ -73,8 +71,7 @@ class UserUpdateTeamsTest extends DbTestCase
             'o-module-teams:DefaultTeam' => $teamB->id(),
         ]);
 
-        $this->assertSame(1, (int) $this->membershipRow($teamA->id(), $user->getId())['is_current']);
-        $this->assertNull($this->membershipRow($teamB->id(), $user->getId())['is_current']);
+        $this->assertSame($teamA->id(), $this->currentTeamId($user->getId()));
     }
 
     public function testDefaultTeamUserIsNotAMemberOfIsIgnored(): void
@@ -89,8 +86,7 @@ class UserUpdateTeamsTest extends DbTestCase
             'o-module-teams:DefaultTeam' => $teamC->id(),
         ]);
 
-        $this->assertSame(1, (int) $this->membershipRow($teamA->id(), $user->getId())['is_current']);
-        $this->assertNull($this->membershipRow($teamB->id(), $user->getId())['is_current']);
+        $this->assertSame($teamA->id(), $this->currentTeamId($user->getId()));
         $this->assertSame(0, (int) $this->connection()->fetchOne(
             'SELECT COUNT(*) FROM team_user WHERE user_id = ? AND team_id = ?',
             [$user->getId(), $teamC->id()]
@@ -110,7 +106,7 @@ class UserUpdateTeamsTest extends DbTestCase
             'o-module-teams:TeamRole' => [$teamB->id() => $role->id()],
         ]);
 
-        $this->assertSame(1, (int) $this->membershipRow($team->id(), $user->getId())['is_current']);
+        $this->assertSame($team->id(), $this->currentTeamId($user->getId()));
         $this->assertSame(0, (int) $this->connection()->fetchOne(
             'SELECT COUNT(*) FROM team_user WHERE user_id = ? AND team_id = ?',
             [$user->getId(), $teamB->id()]
@@ -234,11 +230,23 @@ class UserUpdateTeamsTest extends DbTestCase
     private function membershipRow(int $teamId, int $userId): array
     {
         $row = $this->connection()->fetchAssociative(
-            'SELECT team_id, user_id, role_id, is_current FROM team_user WHERE team_id = ? AND user_id = ?',
+            'SELECT team_id, user_id, role_id, current_rank FROM team_user WHERE team_id = ? AND user_id = ?',
             [$teamId, $userId]
         );
         $this->assertIsArray($row, 'The user is a member of the team.');
 
         return $row;
+    }
+
+    /**
+     * The user's current team id: the membership with the greatest
+     * current_rank, ties broken by the one joined first.
+     */
+    private function currentTeamId(int $userId): int
+    {
+        return (int) $this->connection()->fetchOne(
+            'SELECT team_id FROM team_user WHERE user_id = ? ORDER BY current_rank DESC, id ASC LIMIT 1',
+            [$userId]
+        );
     }
 }

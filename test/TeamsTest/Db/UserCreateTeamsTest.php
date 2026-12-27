@@ -28,7 +28,7 @@ class UserCreateTeamsTest extends DbTestCase
         $this->assertSame($role->id(), (int) $membership['role_id']);
     }
 
-    public function testCreateMarksOnlyDefaultTeamAsCurrent(): void
+    public function testCreateLeavesCurrentDerivedToTheFirstJoinedTeam(): void
     {
         $role = $this->createTeamRole(TeamRolePermissions::ALL);
         $teamA = $this->createTeam();
@@ -38,8 +38,11 @@ class UserCreateTeamsTest extends DbTestCase
         $userId = $this->createUserViaForm('Bob', [$teamA->id(), $teamB->id()],
             [$teamA->id() => $role->id(), $teamB->id() => $role->id()], $teamB->id());
 
-        $this->assertSame(1, (int) $this->membershipRow($teamB->id(), $userId)['is_current']);
-        $this->assertNull($this->membershipRow($teamA->id(), $userId)['is_current']);
+        // Every membership is unranked; the derived current team is the one
+        // joined first, regardless of the submitted default team.
+        $this->assertSame(0, (int) $this->membershipRow($teamA->id(), $userId)['current_rank']);
+        $this->assertSame(0, (int) $this->membershipRow($teamB->id(), $userId)['current_rank']);
+        $this->assertSame($teamA->id(), $this->currentTeamId($userId));
     }
 
     public function testCreateWithNewTeamSentinelCreatesPersonalTeamAndMakesItCurrent(): void
@@ -58,7 +61,8 @@ class UserCreateTeamsTest extends DbTestCase
         $this->assertSame('A team automatically generated for new user Dana', $teamRow['description']);
         $membership = $this->membershipRow((int) $teamRow['id'], $userId);
         $this->assertSame($role->id(), (int) $membership['role_id']);
-        $this->assertSame(1, (int) $membership['is_current']);
+        $this->assertSame(0, (int) $membership['current_rank']);
+        $this->assertSame((int) $teamRow['id'], $this->currentTeamId($userId));
     }
 
     public function testCreateWithNewTeamSentinelReusesExistingTeamOfSameName(): void
@@ -75,25 +79,28 @@ class UserCreateTeamsTest extends DbTestCase
         ));
         $membership = $this->membershipRow($personal->id(), $userId);
         $this->assertSame($role->id(), (int) $membership['role_id']);
-        $this->assertSame(1, (int) $membership['is_current']);
+        $this->assertSame(0, (int) $membership['current_rank']);
     }
 
     /**
-     * Known bug: when a team with the personal name already exists, the -1
-     * default-team sentinel is never resolved to a real team id, so the
-     * handler looks up team -1 and calls setCurrent() on null, erroring
-     * after the membership was already written.
+     * The old code errored here: the -1 default-team sentinel was never
+     * resolved to the existing team's id, so the handler looked up team -1
+     * and called setCurrent() on null. The current team is now derived from
+     * current_rank and the create handler never marks one, so the create
+     * succeeds and the membership is added to the existing team.
      */
-    public function testKnownBugCreateWithNewTeamSentinelForExistingTeamAndDefaultSentinelErrors(): void
+    public function testCreateWithNewTeamSentinelForExistingTeamSucceeds(): void
     {
         $role = $this->createTeamRole(TeamRolePermissions::ALL);
-        $this->createTeam("Frank's team");
+        $personal = $this->createTeam("Frank's team");
         $this->clearEntityManager();
 
-        $this->expectException(\Error::class);
-        $this->expectExceptionMessage('setCurrent');
+        $userId = $this->createUserViaForm('Frank', [-1], [-1 => $role->id()], -1);
 
-        $this->createUserViaForm('Frank', [-1], [-1 => $role->id()], -1);
+        $membership = $this->membershipRow($personal->id(), $userId);
+        $this->assertSame($role->id(), (int) $membership['role_id']);
+        $this->assertSame(0, (int) $membership['current_rank']);
+        $this->assertSame($personal->id(), $this->currentTeamId($userId));
     }
 
     public function testSiteAdminWhoseTeamRoleCanAddUsersAddsMembership(): void
@@ -109,7 +116,8 @@ class UserCreateTeamsTest extends DbTestCase
 
         $membership = $this->membershipRow($team->id(), $userId);
         $this->assertSame($role->id(), (int) $membership['role_id']);
-        $this->assertSame(1, (int) $membership['is_current']);
+        $this->assertSame(0, (int) $membership['current_rank']);
+        $this->assertSame($team->id(), $this->currentTeamId($userId));
     }
 
     /**
@@ -233,12 +241,24 @@ class UserCreateTeamsTest extends DbTestCase
     private function membershipRow(int $teamId, int $userId): array
     {
         $row = $this->connection()->fetchAssociative(
-            'SELECT team_id, user_id, role_id, is_current FROM team_user WHERE team_id = ? AND user_id = ?',
+            'SELECT team_id, user_id, role_id, current_rank FROM team_user WHERE team_id = ? AND user_id = ?',
             [$teamId, $userId]
         );
         $this->assertIsArray($row, 'The user is a member of the team.');
 
         return $row;
+    }
+
+    /**
+     * The user's current team id: the membership with the greatest
+     * current_rank, ties broken by the one joined first.
+     */
+    private function currentTeamId(int $userId): int
+    {
+        return (int) $this->connection()->fetchOne(
+            'SELECT team_id FROM team_user WHERE user_id = ? ORDER BY current_rank DESC, id ASC LIMIT 1',
+            [$userId]
+        );
     }
 
     private function userSettings(): UserSettings

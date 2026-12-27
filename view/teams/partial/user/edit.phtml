@@ -7,7 +7,7 @@ foreach ($this->user_teams as $tu):
     $role[] = $tu->getRole()->getId();
     $team[] = $tu->getTeam()->getId();
     $team_names[$tu->getTeam()->getId()] = $tu->getTeam()->getName();
-    if ($tu->getCurrent()){
+    if ($current_team_id !== null && $current_team_id == $tu->getTeam()->getId()){
         $default_id =  $tu->getTeam()->getId();
     }
 endforeach;

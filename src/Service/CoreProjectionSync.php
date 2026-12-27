@@ -386,10 +386,11 @@ class CoreProjectionSync
         if (!$userIds) {
             return;
         }
-        // Current team: the is_current membership, else the earliest one.
+        // Current team: the membership with the greatest current_rank,
+        // ties broken by the one joined first.
         $currentTeam = [];
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT user_id, team_id FROM team_user WHERE user_id IN (?) ORDER BY user_id, is_current DESC, id',
+            'SELECT user_id, team_id FROM team_user WHERE user_id IN (?) ORDER BY user_id, current_rank DESC, id',
             [$userIds],
             [Connection::PARAM_INT_ARRAY]
         );

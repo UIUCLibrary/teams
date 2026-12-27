@@ -427,12 +427,6 @@ parameters:
 			path: src/Api/Adapter/TeamSiteAdapter.php
 
 		-
-			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setCurrent\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Api/Adapter/TeamUserAdapter.php
-
-		-
 			message: '#^Call to an undefined method Omeka\\Entity\\EntityInterface\:\:setRole\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -623,12 +617,6 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: src/Api/Representation/TeamUserReference.php
-
-		-
-			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getCurrent\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Api/Representation/TeamUserRepresentation.php
 
 		-
 			message: '#^Call to an undefined method Omeka\\Api\\ResourceInterface\:\:getRole\(\)\.$#'

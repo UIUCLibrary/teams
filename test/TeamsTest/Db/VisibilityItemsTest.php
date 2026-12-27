@@ -70,10 +70,11 @@ class VisibilityItemsTest extends DbTestCase
     }
 
     /**
-     * Makes $team the user's current team, clearing any other current one.
+     * Makes $team the user's current team.
      *
-     * Mirrors UpdateController::currentTeamAction(): the old membership is
-     * cleared before the new one is marked current.
+     * Mirrors UpdateController::currentTeamAction(): one update raises the
+     * membership's current_rank above every other membership of the user;
+     * there is no old membership to clear.
      *
      * @param User $user
      * @param TeamRepresentation $team
@@ -82,13 +83,12 @@ class VisibilityItemsTest extends DbTestCase
     {
         $entityManager = $this->entityManager();
         $repository = $entityManager->getRepository(TeamUser::class);
-        $old = $repository->findOneBy(['user' => $user->getId(), 'is_current' => 1]);
-        if ($old) {
-            $old->setCurrent(null);
-            $entityManager->flush();
-        }
         $new = $repository->findOneBy(['user' => $user->getId(), 'team' => $team->id()]);
-        $new->setCurrent(true);
+        $maxRank = (int) $entityManager->getConnection()->fetchOne(
+            'SELECT COALESCE(MAX(current_rank), 0) FROM team_user WHERE user_id = ?',
+            [$user->getId()]
+        );
+        $new->setCurrentRank($maxRank + 1);
         $entityManager->flush();
         $this->applyProjection();
     }
@@ -142,11 +142,11 @@ class VisibilityItemsTest extends DbTestCase
     }
 
     /**
-     * A search by a member with no current team shows the first team's
-     * items and leaves is_current unset: the read no longer marks the
-     * membership current (ADR-018).
+     * A search by a member whose memberships are all unranked shows the
+     * first-joined team's items and leaves every rank at the default: the
+     * read no longer writes a rank (ADR-018).
      */
-    public function testSearchWithNoCurrentTeamShowsItemsWithoutMarkingMembership(): void
+    public function testSearchWithoutRankedMembershipShowsItemsWithoutWritingRanks(): void
     {
         $team = $this->createTeam();
         $item = $this->createItem([$team->id()]);
@@ -155,20 +155,20 @@ class VisibilityItemsTest extends DbTestCase
         $this->login($user);
         $this->clearEntityManager();
 
-        $currentBefore = (int) $this->connection()->fetchOne(
-            'SELECT COUNT(*) FROM team_user WHERE user_id = ? AND is_current = 1',
+        $rankedBefore = (int) $this->connection()->fetchOne(
+            'SELECT COUNT(*) FROM team_user WHERE user_id = ? AND current_rank > 0',
             [$user->getId()]
         );
 
         $ids = $this->searchItemIdsAs($user);
 
-        $currentAfter = (int) $this->connection()->fetchOne(
-            'SELECT COUNT(*) FROM team_user WHERE user_id = ? AND is_current = 1',
+        $rankedAfter = (int) $this->connection()->fetchOne(
+            'SELECT COUNT(*) FROM team_user WHERE user_id = ? AND current_rank > 0',
             [$user->getId()]
         );
 
-        $this->assertSame(0, $currentBefore);
-        $this->assertSame(0, $currentAfter);
+        $this->assertSame(0, $rankedBefore);
+        $this->assertSame(0, $rankedAfter);
         $this->assertSame([$item->id()], $ids);
     }
 }

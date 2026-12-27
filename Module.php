@@ -72,7 +72,7 @@ class Module extends AbstractModule
         $conn->exec('
 CREATE TABLE team (id INT AUTO_INCREMENT NOT NULL, name VARCHAR(240) NOT NULL, description LONGTEXT NOT NULL, UNIQUE INDEX UNIQ_C4E0A61F5E237E06 (name), PRIMARY KEY(id)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci` ENGINE = InnoDB;');
         $conn->exec('
-CREATE TABLE team_user (team_id INT NOT NULL, user_id INT NOT NULL, role_id INT DEFAULT NULL, is_current TINYINT(1) DEFAULT NULL, id INT NOT NULL AUTO_INCREMENT, UNIQUE INDEX UNIQ_5C722232BF396750 (id), INDEX IDX_5C722232296CD8AE (team_id), INDEX IDX_5C722232A76ED395 (user_id), INDEX IDX_5C722232D60322AC (role_id), UNIQUE INDEX active_team (is_current, user_id), PRIMARY KEY(team_id, user_id)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci` ENGINE = InnoDB;');
+CREATE TABLE team_user (team_id INT NOT NULL, user_id INT NOT NULL, role_id INT DEFAULT NULL, current_rank INT NOT NULL DEFAULT 0, id INT NOT NULL AUTO_INCREMENT, UNIQUE INDEX UNIQ_5C722232BF396750 (id), INDEX IDX_5C722232296CD8AE (team_id), INDEX IDX_5C722232A76ED395 (user_id), INDEX IDX_5C722232D60322AC (role_id), PRIMARY KEY(team_id, user_id)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci` ENGINE = InnoDB;');
         $conn->exec('
 CREATE TABLE team_role (id INT AUTO_INCREMENT NOT NULL, name VARCHAR(240) NOT NULL, can_administer_team TINYINT(1) DEFAULT NULL, can_add_items TINYINT(1) DEFAULT NULL, can_add_itemsets TINYINT(1) DEFAULT NULL, can_modify_resources TINYINT(1) DEFAULT NULL, can_delete_resources TINYINT(1) DEFAULT NULL, can_administer_sites TINYINT(1) DEFAULT NULL, comment LONGTEXT DEFAULT NULL, UNIQUE INDEX UNIQ_86887E115E237E06 (name), PRIMARY KEY(id)) DEFAULT CHARACTER SET utf8mb4 COLLATE `utf8mb4_unicode_ci` ENGINE = InnoDB;');
         $conn->exec('
@@ -201,6 +201,16 @@ SQL;
             // Site permission sync cannot run here: module entities are not
             // registered with Doctrine during the upgrade step. Use the
             // "Sync Site Permissions" button on the module config page instead.
+        }
+        if (version_compare($oldVersion, '4.4.0', '<')
+            && version_compare($newVersion, '4.4.0', '>=')) {
+            // The current team is derived from current_rank instead of the
+            // nullable is_current flag: promote the marked membership to
+            // rank 1, then drop the old index and column.
+            $connection = $serviceLocator->get('Omeka\Connection');
+            $connection->exec('ALTER TABLE team_user ADD COLUMN current_rank INT NOT NULL DEFAULT 0');
+            $connection->exec('UPDATE team_user SET current_rank = 1 WHERE is_current = 1');
+            $connection->exec('ALTER TABLE team_user DROP INDEX active_team, DROP COLUMN is_current');
         }
         if (version_compare($oldVersion, '4.2.1', '<')) {
             // "Allow site admins to create new users" was not enforced before
@@ -684,7 +694,17 @@ SQL;
         foreach ($user_teams as $user_team):
             $team_ids[] = $user_team->getTeam()->getId();
         endforeach;
-        echo $view->partial('teams/partial/user/edit', ['user_teams' => $user_teams, 'team_ids' => $team_ids]);
+        // The current team is the membership with the greatest current_rank,
+        // ties broken by the one joined first.
+        $current_team_id = $entityManager->getConnection()->fetchOne(
+            'SELECT team_id FROM team_user WHERE user_id = ? ORDER BY current_rank DESC, id ASC LIMIT 1',
+            [$user_id]
+        );
+        echo $view->partial('teams/partial/user/edit', [
+            'user_teams' => $user_teams,
+            'team_ids' => $team_ids,
+            'current_team_id' => $current_team_id === false ? null : (int) $current_team_id,
+        ]);
     }
 
     //at one point this was fixing a bug but no longer needed. Keeping for reference for now.
@@ -776,13 +796,9 @@ SQL;
                     ]);
                 }
             }
-            if ($default_team) {
-                $em->getRepository('Teams\Entity\TeamUser')
-                    ->findOneBy(['team' => $default_team, 'user' => $user_id])
-                    ->setCurrent(true)
-                ;
-                $em->flush();
-            }
+            // No current-team marking here: for a new user every membership
+            // has rank 0, so the first-joined membership (lowest id) is the
+            // current team by construction.
         }
     }
 
@@ -917,13 +933,14 @@ SQL;
                     $pre_teams = $em->getRepository('Teams\Entity\TeamUser')->findBy(['user' => $user_id]);
 
                     $pre_teams_by_team_id = [];
-                    $current_team_id = null;
                     foreach ($pre_teams as $pre_team) {
                         $pre_teams_by_team_id[$pre_team->getTeam()->getId()] = $pre_team;
-                        if ($pre_team->getCurrent()) {
-                            $current_team_id = $pre_team->getTeam()->getId();
-                        }
                     }
+                    // The current team is the membership with the greatest
+                    // current_rank, ties broken by the lowest id.
+                    $current_membership = $em->getRepository('Teams\Entity\TeamUser')
+                        ->findOneBy(['user' => $user_id], ['current_rank' => 'DESC', 'id' => 'ASC']);
+                    $current_team_id = $current_membership?->getTeam()->getId();
                     $existing_team_ids = array_keys($pre_teams_by_team_id);
 
                     //resolve each submitted team id to a real team id, creating a new
@@ -966,16 +983,14 @@ SQL;
 
                     foreach ($added_team_ids as $team_id) {
                         // Create through the adapter so site-permission syncing is
-                        // handled automatically.
-                        $teamUserResponse = $api->create('team-user', [
+                        // handled automatically. A new membership has rank 0,
+                        // so it never steals current from an existing
+                        // membership; no marking needed here.
+                        $api->create('team-user', [
                             'team' => $team_id,
                             'user' => $user_id,
                             'role' => $role_id_by_team_id[$team_id],
                         ]);
-                        if ($team_id == $current_team_id) {
-                            $teamUserResponse->getContent()->setCurrent(true);
-                            $em->flush();
-                        }
                     }
 
                     //teams the user keeps membership in: only the role may have changed
@@ -995,25 +1010,20 @@ SQL;
                         $default_team = $request->getContent()['o-module-teams:DefaultTeam'];
                         $new_default_team = $em->getRepository('Teams\Entity\TeamUser')->findOneBy(['user' => $user_id, 'team' => $default_team]);
                         if ($new_default_team) {
-                            if ($new_default_team->getCurrent() == null) {
-
-                                //unset the current default team
-                                $old_default_team = $em->getRepository('Teams\Entity\TeamUser')
-                                    ->findOneBy(['user' => $user_id, 'is_current' => true]);
-
-                                if ($old_default_team) {
-                                    //must use null instead of false to keep integrity check for unique user_id+is_current
-                                    $old_default_team->setCurrent(null);
-                                    $em->persist($old_default_team);
-                                    $em->flush();
-                                }
-
-                                //set new default
-                                $new_default_team->setCurrent(true);
-                                $em->persist($new_default_team);
+                            $current_membership = $em->getRepository('Teams\Entity\TeamUser')
+                                ->findOneBy(['user' => $user_id], ['current_rank' => 'DESC', 'id' => 'ASC']);
+                            if ($current_membership->getId() !== $new_default_team->getId()) {
+                                // One update marks the membership current: the
+                                // user's highest rank plus one. There is no
+                                // old membership to clear, and an already
+                                // current default team is left alone.
+                                $maxRank = (int) $em->getConnection()->fetchOne(
+                                    'SELECT COALESCE(MAX(current_rank), 0) FROM team_user WHERE user_id = ?',
+                                    [$user_id]
+                                );
+                                $new_default_team->setCurrentRank($maxRank + 1);
                                 $em->flush();
                             }
-
                         }
                     }
                 }
@@ -1415,7 +1425,7 @@ SQL;
                 $res = $entityManager->getRepository('Omeka\Entity\Resource')->findOneBy(['id' => $r->getId()]);
                 $owner = $r->getOwner()->getId();
                 $team = $entityManager->getRepository('Teams\Entity\TeamUser')
-                    ->findOneBy(['user' => $owner, 'is_current' => 1])->getTeam();
+                    ->findOneBy(['user' => $owner], ['current_rank' => 'DESC', 'id' => 'ASC'])->getTeam();
 
                 //todo: don't fail silently
                 if ($res && $owner && $team) {

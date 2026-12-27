@@ -9,9 +9,10 @@ use TeamsTest\TeamRolePermissions;
  * Pins the three team-selector view hooks: the browse-page change-team form,
  * the advanced-search selector and the admin nav selector.
  *
- * Resolving the current team never writes is_current (ADR-018). A member with
- * no is_current row is shown their first-joined team, the same team searches
- * filter by, while the database keeps no is_current row.
+ * Resolving the current team never writes a current_rank (ADR-018). The
+ * current team is derived: with no membership ranked, the first-joined team
+ * is shown, and the same team searches filter by, while the database keeps
+ * every membership at rank 0.
  */
 class TeamSelectorHooksTest extends HttpControllerTestCase
 {
@@ -160,8 +161,8 @@ class TeamSelectorHooksTest extends HttpControllerTestCase
     }
 
     /**
-     * Counts the user's team_user rows marked current, read back from the
-     * database.
+     * Counts the user's team_user rows ranked above the default rank, read
+     * back from the database.
      *
      * @param int $userId
      * @return int
@@ -170,7 +171,7 @@ class TeamSelectorHooksTest extends HttpControllerTestCase
     {
         $this->clearEntityManager();
         return (int) $this->connection()->fetchOne(
-            'SELECT COUNT(*) FROM team_user WHERE user_id = ? AND is_current = 1',
+            'SELECT COUNT(*) FROM team_user WHERE user_id = ? AND current_rank > 0',
             [$userId]
         );
     }

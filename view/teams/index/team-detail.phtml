@@ -94,7 +94,7 @@ $sectionNavs = [
                             ) ?>
                         </td>
                         <td><?php echo $team_user->getRole()->getName(); ?></td>
-                        <?php if ($team_user->getCurrent()): ?>
+                        <?php if (in_array((int) $team_user->getId(), $current_membership_ids)): ?>
                             <td>Yes</td>
                         <?php else: ?>
                             <td>No</td>

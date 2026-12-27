@@ -159,7 +159,7 @@ class IndexController extends AbstractActionController
                 $user_id = $this->identity()->getId();
                 $team_id = $this->entityManager
                     ->getRepository('Teams\Entity\TeamUser')
-                    ->findOneBy(['is_current' => true, 'user' => $user_id])
+                    ->findOneBy(['user' => $user_id], ['current_rank' => 'DESC', 'id' => 'ASC'])
                     ->getTeam()->getId();
 
                 $this->api()->delete(
@@ -193,7 +193,7 @@ class IndexController extends AbstractActionController
 
         $team_id = $entityManager
             ->getRepository('Teams\Entity\TeamUser')
-            ->findOneBy(['is_current' => true, 'user' => $user_id])
+            ->findOneBy(['user' => $user_id], ['current_rank' => 'DESC', 'id' => 'ASC'])
             ->getTeam()->getId();
 
         $request = $this->getRequest();
@@ -230,7 +230,7 @@ class IndexController extends AbstractActionController
         //TODO: use api when read is implemented
         $team_id = $entityManager
             ->getRepository('Teams\Entity\TeamUser')
-            ->findOneBy(['is_current' => true, 'user' => $user_id])
+            ->findOneBy(['user' => $user_id], ['current_rank' => 'DESC', 'id' => 'ASC'])
             ->getTeam()->getId();
 
         $form = $this->getForm(ConfirmForm::class);
@@ -251,13 +251,15 @@ class IndexController extends AbstractActionController
     {
         $em = $this->entityManager;
         $team_users = $em->getRepository('Teams\Entity\TeamUser');
-        $current = $team_users->findOneBy(['user' => $user_id, 'is_current' => true]);
-        if ($current) {
-            $current->setCurrent(null);
-        }
         $new_current = $team_users->findOneBy(['user' => $user_id, 'team' => $team_id]);
         if ($new_current) {
-            $new_current->setCurrent(true);
+            // One update marks the membership current: the user's highest
+            // rank plus one. There is no old membership to clear.
+            $maxRank = (int) $em->getConnection()->fetchOne(
+                'SELECT COALESCE(MAX(current_rank), 0) FROM team_user WHERE user_id = ?',
+                [$user_id]
+            );
+            $new_current->setCurrentRank($maxRank + 1);
             $em->flush();
             return true;
         } else {
@@ -288,20 +290,11 @@ class IndexController extends AbstractActionController
         $team_users = $this->entityManager->getRepository('Teams\Entity\TeamUser')
             ->findBy(['user' => $user_id]);
         $current = $this->entityManager->getRepository('Teams\Entity\TeamUser')
-            ->findOneBy(['user' => $user_id, 'is_current' => true]);
-        if ($current) {
-            $current_team = $current->getTeam();
-        //this handles states where a user doesn't have a current team selected
-        } elseif ($this->entityManager->getRepository('Teams\Entity\TeamUser')
-            ->findOneBy(['user' => $user_id])) {
-            $current = $this->entityManager->getRepository('Teams\Entity\TeamUser')
-                ->findOneBy(['user' => $user_id]);
-            $current->setCurrent(true);
-            $this->entityManager->flush();
-            $current_team = $current->getTeam();
-        } else {
-            $current_team = 'None';
-        }
+            ->findOneBy(['user' => $user_id], ['current_rank' => 'DESC', 'id' => 'ASC']);
+        // A user with any membership always has a current team: the
+        // membership with the greatest current_rank, ties broken by the
+        // lowest id.
+        $current_team = $current ? $current->getTeam() : 'None';
         $view->setVariable('current_team', $current_team);
         $view->setVariable('team_users', $team_users);
         $view->setVariable('user_id', $user_id);
@@ -344,6 +337,17 @@ class IndexController extends AbstractActionController
         endforeach;
 
         $view->setVariable('resources', $resources);
+
+        // Membership ids that are the current team of the user who holds
+        // them: greatest current_rank, ties broken by the one joined first.
+        $currentMembershipIds = $em->getConnection()->fetchFirstColumn(
+            'SELECT tu.id FROM team_user tu WHERE tu.team_id = ?'
+            . ' AND NOT EXISTS (SELECT 1 FROM team_user o WHERE o.user_id = tu.user_id'
+            . ' AND (o.current_rank > tu.current_rank'
+            . ' OR (o.current_rank = tu.current_rank AND o.id < tu.id)))',
+            [$id]
+        );
+        $view->setVariable('current_membership_ids', array_map('intval', $currentMembershipIds));
 
         $view->setVariable('response', $response);
 
