@@ -113,15 +113,16 @@ class UpdateController extends AbstractActionController
             $em = $this->entityManager;
             $teamUserRepo = $em->getRepository('Teams\Entity\TeamUser');
 
-            $old_current = $teamUserRepo->findOneBy(['user' => $user_id, 'is_current' => 1]);
             $new_current = $teamUserRepo->findOneBy(['user' => $user_id, 'team' => $data['team_id']]);
-
-            if ($old_current) {
-                $old_current->setCurrent(null);
-                $em->flush();
-            }
             if ($new_current) {
-                $new_current->setCurrent(true);
+                // One update marks the membership current: the user's
+                // highest rank plus one. There is no old membership to
+                // clear; the current team is derived from the rank.
+                $maxRank = (int) $em->getConnection()->fetchOne(
+                    'SELECT COALESCE(MAX(current_rank), 0) FROM team_user WHERE user_id = ?',
+                    [$user_id]
+                );
+                $new_current->setCurrentRank($maxRank + 1);
                 $em->flush();
                 // Written outside the API, so apply the default-sites change now.
                 $this->projection->flushPending();

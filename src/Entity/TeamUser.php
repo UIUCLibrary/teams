@@ -7,13 +7,17 @@ use Doctrine\ORM\Mapping\Id;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
 use Doctrine\ORM\Mapping\Table;
-use Doctrine\ORM\Mapping\UniqueConstraint;
 use Omeka\Entity\AbstractEntity;
 use Omeka\Entity\User;
 
 /**
+ * The current team of a user is derived: the membership with the greatest
+ * current_rank, ties broken by the lowest id (first joined). There is no
+ * flag that can be unset, so a user with memberships always has exactly
+ * one current team.
+ *
  * @Entity
- * @Table(uniqueConstraints={@UniqueConstraint(name="active_team", columns={"is_current", "user_id"})})
+ * @Table
  */
 class TeamUser extends AbstractEntity
 {
@@ -52,9 +56,10 @@ class TeamUser extends AbstractEntity
     protected $role;
 
     /**
-     * @Column(type="boolean", nullable=true)
+     * @var int
+     * @Column(name="current_rank", type="integer", nullable=false, options={"default": 0})
      */
-    protected $is_current = null;
+    protected $current_rank = 0;
 
     //TODO make this an auto generated column
     /**
@@ -102,14 +107,14 @@ class TeamUser extends AbstractEntity
         ]);
     }
 
-    public function getCurrent()
+    public function getCurrentRank(): int
     {
-        return $this->is_current;
+        return (int) $this->current_rank;
     }
 
-    public function setCurrent($bool)
+    public function setCurrentRank(int $rank): void
     {
-        $this->is_current = $bool;
+        $this->current_rank = $rank;
     }
 
     public function getId()

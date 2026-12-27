@@ -80,9 +80,18 @@ class TeamUserAdapter extends AbstractTeamEntityAdapter
         }
 
         if ($this->shouldHydrate($request, 'o:current')) {
+            // A truthy o:current marks this membership as the user's current
+            // one with a single rank update: the user's highest current_rank
+            // plus one. A falsy o:current is a no-op: the current team is
+            // derived from the rank and cannot be unset.
             $current = $request->getValue('o:current');
-            if (!is_null($current)) {
-                $entity->setCurrent($current);
+            if ($current && $entity instanceof TeamUser) {
+                $userId = $entity->getUser()?->getId();
+                $maxRank = (int) $this->getEntityManager()->getConnection()->fetchOne(
+                    'SELECT COALESCE(MAX(current_rank), 0) FROM team_user WHERE user_id = ?',
+                    [$userId]
+                );
+                $entity->setCurrentRank($maxRank + 1);
             }
         }
     }
@@ -138,11 +147,13 @@ class TeamUserAdapter extends AbstractTeamEntityAdapter
         }
 
         if (isset($query['current'])) {
+            // Filter to each user's current membership: the row no other row
+            // of the same user beats on (current_rank DESC, id ASC).
             $qb->andWhere(
-                $qb->expr()->eq(
-                    'omeka_root' . '.' . 'is_current',
-                    $this->createNamedParameter($qb, $query['current'])
-                )
+                'NOT EXISTS (SELECT 1 FROM Teams\Entity\TeamUser other'
+                . ' WHERE other.user = omeka_root.user AND ('
+                . 'other.current_rank > omeka_root.current_rank'
+                . ' OR (other.current_rank = omeka_root.current_rank AND other.id < omeka_root.id)))'
             );
         }
     }

@@ -58,22 +58,19 @@ class TeamContextTest extends TestCase
     }
 
     /**
-     * Builds a connection answering membership reads.
+     * Builds a connection answering the current-membership read.
      *
-     * @param int|string|false $currentTeamId Value of the is_current lookup.
-     * @param int|string|false $firstTeamId Value of the first-membership lookup.
+     * @param int|string|false $currentTeamId Value of the derived
+     *     current-membership lookup (greatest current_rank, lowest id).
      * @return Connection&\PHPUnit\Framework\MockObject\MockObject
      */
-    private function membershipConnection($currentTeamId = false, $firstTeamId = false): Connection
+    private function membershipConnection($currentTeamId = false): Connection
     {
         $connection = $this->createMock(Connection::class);
         $connection->method('fetchOne')
-            ->willReturnCallback(function (string $sql) use ($currentTeamId, $firstTeamId) {
-                if (str_contains($sql, 'is_current')) {
+            ->willReturnCallback(function (string $sql) use ($currentTeamId) {
+                if (str_contains($sql, 'ORDER BY current_rank DESC, id ASC')) {
                     return $currentTeamId;
-                }
-                if (str_contains($sql, 'ORDER BY id')) {
-                    return $firstTeamId;
                 }
                 $this->fail("Unexpected fetchOne query: $sql");
             });
@@ -147,9 +144,9 @@ class TeamContextTest extends TestCase
         $this->assertSame(42, $context->currentTeamId());
     }
 
-    public function testCurrentTeamIdFallsBackToTheFirstMembershipWithoutWriting(): void
+    public function testCurrentTeamIdReadsTheDerivedCurrentTeamWithoutWriting(): void
     {
-        $connection = $this->membershipConnection(false, '7');
+        $connection = $this->membershipConnection('7');
         $connection->expects($this->never())->method('executeStatement');
         $connection->expects($this->never())->method('executeQuery');
         $context = $this->context(

@@ -215,9 +215,13 @@ trait Fixtures
             'role' => $role->id(),
         ]);
         if ($current) {
-            $this->entityManager()->getRepository(TeamUser::class)
-                ->findOneBy(['team' => $team->id(), 'user' => $userId])
-                ->setCurrent(true);
+            $teamUser = $this->entityManager()->getRepository(TeamUser::class)
+                ->findOneBy(['team' => $team->id(), 'user' => $userId]);
+            $maxRank = (int) $this->entityManager()->getConnection()->fetchOne(
+                'SELECT COALESCE(MAX(current_rank), 0) FROM team_user WHERE user_id = ?',
+                [$userId]
+            );
+            $teamUser->setCurrentRank($maxRank + 1);
             $this->entityManager()->flush();
             $this->applyProjection();
         }

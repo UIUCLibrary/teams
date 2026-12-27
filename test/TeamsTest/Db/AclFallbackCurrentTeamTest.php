@@ -6,8 +6,8 @@ use TeamsTest\DbTestCase;
 use TeamsTest\TeamRolePermissions;
 
 /**
- * The current-team rule the ACL assertion applies to users whose
- * memberships include no is_current row: the team joined first decides.
+ * The current-team rule the ACL assertion applies when no membership is
+ * ranked above the default: the team joined first decides.
  *
  * A member of one team without a current membership can create and update
  * that team's items through the API; a user with no memberships is denied;

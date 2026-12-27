@@ -66,7 +66,9 @@ class UserTeamsUpdateTest extends DbTestCase
     {
         $this->submitUserTeams([$this->teamX->id() => $this->managerRole, $this->teamY->id() => $this->viewerRole]);
 
-        $this->assertSame(1, (int) $this->membership($this->teamX)['is_current']);
+        // The added membership is unranked, so team X remains the current
+        // team: greatest current_rank, ties broken by the one joined first.
+        $this->assertSame($this->teamX->id(), $this->currentTeamId($this->user->getId()));
     }
 
     public function testAddingTeamCreatesMembership(): void
@@ -137,11 +139,23 @@ class UserTeamsUpdateTest extends DbTestCase
     private function membership(TeamRepresentation $team): array
     {
         $row = $this->connection()->fetchAssociative(
-            'SELECT id, role_id, is_current FROM team_user WHERE team_id = ? AND user_id = ?',
+            'SELECT id, role_id, current_rank FROM team_user WHERE team_id = ? AND user_id = ?',
             [$team->id(), $this->user->getId()]
         );
         $this->assertIsArray($row, 'The user is a member of the team.');
         return $row;
+    }
+
+    /**
+     * The user's current team id: the membership with the greatest
+     * current_rank, ties broken by the one joined first.
+     */
+    private function currentTeamId(int $userId): int
+    {
+        return (int) $this->connection()->fetchOne(
+            'SELECT team_id FROM team_user WHERE user_id = ? ORDER BY current_rank DESC, id ASC LIMIT 1',
+            [$userId]
+        );
     }
 
     private function countMemberships(TeamRepresentation $team): int

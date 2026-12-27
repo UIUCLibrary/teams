@@ -96,11 +96,11 @@ final class TeamPermissionChecker
      *
      * Evaluation order: normalise aliases, validate, then the global-admin
      * bypass (no membership lookup), then resolve the team (the explicit id
-     * when positive, otherwise the user's current team: their is_current
-     * membership, else their first-joined membership), then the membership
-     * and its role flags, then the rule. A global_admin rule is denied to
-     * everyone who is not a vanilla global admin; a flag rule is the truthy
-     * value of that flag (NULL or absent reads as false).
+     * when positive, otherwise the user's current team: the membership with
+     * the greatest current_rank, ties broken by the lowest team_user.id),
+     * then the membership and its role flags, then the rule. A global_admin
+     * rule is denied to everyone who is not a vanilla global admin; a flag
+     * rule is the truthy value of that flag (NULL or absent reads as false).
      *
      * Args:
      *   User $user: The user asking.
@@ -160,8 +160,8 @@ final class TeamPermissionChecker
      * Resolves the team id the check applies to.
      *
      * The explicit id when it is a positive int; otherwise the user's
-     * current team (their is_current membership, else their first-joined
-     * membership, i.e. the lowest team_user.id).
+     * current team: the membership with the greatest current_rank, ties
+     * broken by the lowest team_user.id (first joined).
      *
      * Args:
      *   User $user: The user asking.
@@ -181,7 +181,8 @@ final class TeamPermissionChecker
     /**
      * Reads the user's current team id without writing.
      *
-     * The membership marked current wins; otherwise the team joined first.
+     * The membership with the greatest current_rank wins; ties are broken
+     * by the team joined first.
      *
      * Args:
      *   int $userId: The user id.
@@ -192,7 +193,7 @@ final class TeamPermissionChecker
     private function currentTeamId(int $userId): ?int
     {
         $teamId = $this->connection->fetchOne(
-            'SELECT team_id FROM team_user WHERE user_id = ? ORDER BY is_current DESC, id LIMIT 1',
+            'SELECT team_id FROM team_user WHERE user_id = ? ORDER BY current_rank DESC, id ASC LIMIT 1',
             [$userId]
         );
         return $teamId === false ? null : (int) $teamId;

@@ -59,9 +59,22 @@ class TeamUserRepresentation extends AbstractEntityRepresentation
         return $this->resource->getRole();
     }
 
-    public function current()
+    /**
+     * Says whether this membership is its user's current one.
+     *
+     * The current team is derived: the membership with the greatest
+     * current_rank, ties broken by the lowest team_user id.
+     *
+     * @return bool
+     */
+    public function current(): bool
     {
-        return $this->resource->getCurrent();
+        $connection = $this->getAdapter()->getServiceLocator()->get('Omeka\Connection');
+        $currentId = $connection->fetchOne(
+            'SELECT id FROM team_user WHERE user_id = ? ORDER BY current_rank DESC, id ASC LIMIT 1',
+            [$this->user()->getId()]
+        );
+        return $currentId !== false && (int) $currentId === (int) $this->resource->getId();
     }
 
     //    public function media()

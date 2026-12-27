@@ -4,7 +4,7 @@ Module.php:79
 src/Acl/TeamRolePermissionAssertion.php:7
 src/Controller/AddController.php:5
 src/Controller/DeleteController.php:6
-src/Controller/IndexController.php:19
+src/Controller/IndexController.php:17
 src/Controller/TrashController.php:4
 src/Controller/UpdateController.php:6
 src/Form/Element/AllItemSetSelect.php:1

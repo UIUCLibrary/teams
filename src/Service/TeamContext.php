@@ -65,8 +65,9 @@ final class TeamContext
     /**
      * Gets the current user's current team id without writing.
      *
-     * The membership marked current wins; otherwise the first membership
-     * (lowest team_user.id, i.e. the team joined first). Never marks a
+     * The current team is the membership with the greatest current_rank,
+     * ties broken by the lowest team_user.id (first joined), so a user with
+     * memberships always has exactly one current team. Never marks a
      * membership current (ADR-018).
      *
      * @return int|null The team id, or null without a membership.
@@ -78,13 +79,9 @@ final class TeamContext
             $userId = $this->currentUser()?->getId();
             if ($userId !== null) {
                 $this->currentTeamId = $this->singleTeamId(
-                    'SELECT team_id FROM team_user WHERE user_id = ? AND is_current = 1 LIMIT 1',
+                    'SELECT team_id FROM team_user WHERE user_id = ? ORDER BY current_rank DESC, id ASC LIMIT 1',
                     [$userId]
-                )
-                    ?? $this->singleTeamId(
-                        'SELECT team_id FROM team_user WHERE user_id = ? ORDER BY id LIMIT 1',
-                        [$userId]
-                    );
+                );
             }
         }
         return $this->currentTeamId;

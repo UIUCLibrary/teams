@@ -67,10 +67,10 @@ class TeamUser extends \Teams\Entity\TeamUser implements \Doctrine\ORM\Proxy\Pro
     public function __sleep()
     {
         if ($this->__isInitialized__) {
-            return ['__isInitialized__', 'team', 'user', 'role', 'is_current', 'id'];
+            return ['__isInitialized__', 'team', 'user', 'role', 'current_rank', 'id'];
         }
 
-        return ['__isInitialized__', 'team', 'user', 'role', 'is_current', 'id'];
+        return ['__isInitialized__', 'team', 'user', 'role', 'current_rank', 'id'];
     }
 
     /**
@@ -246,23 +246,23 @@ class TeamUser extends \Teams\Entity\TeamUser implements \Doctrine\ORM\Proxy\Pro
     /**
      * {@inheritDoc}
      */
-    public function getCurrent()
+    public function getCurrentRank(): int
     {
 
-        $this->__initializer__ && $this->__initializer__->__invoke($this, 'getCurrent', []);
+        $this->__initializer__ && $this->__initializer__->__invoke($this, 'getCurrentRank', []);
 
-        return parent::getCurrent();
+        return parent::getCurrentRank();
     }
 
     /**
      * {@inheritDoc}
      */
-    public function setCurrent($bool)
+    public function setCurrentRank(int $rank): void
     {
 
-        $this->__initializer__ && $this->__initializer__->__invoke($this, 'setCurrent', [$bool]);
+        $this->__initializer__ && $this->__initializer__->__invoke($this, 'setCurrentRank', [$rank]);
 
-        return parent::setCurrent($bool);
+        parent::setCurrentRank($rank);
     }
 
     /**

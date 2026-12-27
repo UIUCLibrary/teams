@@ -30,8 +30,10 @@ use Teams\Service\TeamPermissionChecker;
  * Read and search of a resource in the user's current team are always
  * allowed (visibility is a workspace scope, not a permission).
  *
- * The current team is the user's is_current membership, else the team they
- * joined first; a user without any membership is denied everything.
+ * The current team of a user is the membership with the greatest
+ * current_rank, ties broken by the lowest id (first joined); there is no
+ * flag that can be left unset. A user without any membership is denied
+ * everything.
  *
  * The assertion is used with AssertionNegation in ACL deny rules, creating
  * a pattern where access is denied unless the assertion grants permission
@@ -215,10 +217,9 @@ class TeamRolePermissionAssertion implements AssertionInterface
     }
 
     /**
-     * Returns the user's current team membership: the is_current row when
-     * one exists, else the team joined first (lowest team_user id).
-     *
-     * MySQL sorts 1 before NULL in DESC order, so the is_current row wins.
+     * Returns the user's current team membership: the one with the greatest
+     * current_rank, ties broken by the team joined first (lowest team_user
+     * id). A user with any membership always has one.
      *
      * @param User $user
      * @return TeamUser|null
@@ -226,7 +227,7 @@ class TeamRolePermissionAssertion implements AssertionInterface
     private function currentMembership(User $user): ?TeamUser
     {
         return $this->entityManager->getRepository(TeamUser::class)
-            ->findOneBy(['user' => $user->getId()], ['is_current' => 'DESC', 'id' => 'ASC']);
+            ->findOneBy(['user' => $user->getId()], ['current_rank' => 'DESC', 'id' => 'ASC']);
     }
 
     /**

@@ -94,7 +94,7 @@ class VisibilityContextTest extends DbTestCase
     }
 
     /**
-     * Counts team_user rows of a user, optionally only the current one.
+     * Counts team_user rows of a user, optionally only the ranked ones.
      *
      * @param int $userId
      * @param bool $currentOnly
@@ -104,7 +104,7 @@ class VisibilityContextTest extends DbTestCase
     {
         $sql = 'SELECT COUNT(*) FROM team_user WHERE user_id = ?';
         if ($currentOnly) {
-            $sql .= ' AND is_current = 1';
+            $sql .= ' AND current_rank > 0';
         }
         return (int) $this->connection()->fetchOne($sql, [$userId]);
     }
@@ -127,9 +127,9 @@ class VisibilityContextTest extends DbTestCase
     }
 
     /**
-     * A search by a member with no current team filters by their first
-     * (lowest-id) membership - the team joined first - without writing:
-     * reads never mark is_current (ADR-018).
+     * A search by a member whose memberships are all unranked filters by
+     * their first (lowest-id) membership - the team joined first - without
+     * writing: reads never write a rank (ADR-018).
      */
     public function testSearchWithNoCurrentTeamFiltersByFirstJoinedTeamWithoutWriting(): void
     {
@@ -148,7 +148,7 @@ class VisibilityContextTest extends DbTestCase
         $ids = $this->searchIds('items');
 
         // The first membership scopes the filter, and the read leaves no
-        // is_current marking behind.
+        // rank marking behind.
         $this->assertSame([$itemA], $ids);
         $this->assertSame(0, $this->countTeamUsers($user->getId(), true));
     }

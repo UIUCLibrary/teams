@@ -28,9 +28,9 @@ class ItemCreateFallbackTest extends DbTestCase
 
         $this->assertSame([$teamA->id() => 1], $this->teamResourceRows($item->id()));
 
-        // Resolving the fallback team never marks a membership current.
+        // Resolving the fallback team never ranks a membership.
         $currentRows = $this->connection()->fetchAllAssociative(
-            'SELECT COUNT(*) AS current_count FROM team_user WHERE user_id = ? AND is_current = 1',
+            'SELECT COUNT(*) AS current_count FROM team_user WHERE user_id = ? AND current_rank > 0',
             [$admin->getId()]
         );
         $this->assertSame(0, (int) $currentRows[0]['current_count']);
