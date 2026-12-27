@@ -82,6 +82,7 @@ return [
             \Teams\Service\TeamContext::class => \Teams\Service\TeamContextFactory::class,
             \Teams\Service\TeamMembershipService::class => \Teams\Service\TeamMembershipServiceFactory::class,
             \Teams\Service\TeamPermissionChecker::class => \Teams\Service\TeamPermissionCheckerFactory::class,
+            \Teams\Service\TeamUserService::class => \Teams\Service\TeamUserServiceFactory::class,
             \Teams\Service\TeamVisibilityQuery::class => \Teams\Service\TeamVisibilityQueryFactory::class,
             // Wraps API writes and the core-projection update in one transaction (ADR-016).
             'Omeka\ApiManager' => \Teams\Service\ApiManagerFactory::class,
