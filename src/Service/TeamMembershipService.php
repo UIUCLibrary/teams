@@ -145,6 +145,11 @@ final class TeamMembershipService
      * must be allowed to delete in the domain for every team, or nothing
      * is removed. For items, the item's media are detached too.
      *
+     * The adapters read the join identifiers from different arguments —
+     * TeamSiteAdapter::delete() from the request id, the resource and
+     * resource template adapters from the request data — so the delete
+     * call shape differs by domain (see deleteJoin()).
+     *
      * Args:
      *   string $domain: A join domain ("resource", "resource_template"
      *       or "site").
@@ -183,12 +188,33 @@ final class TeamMembershipService
             ? $this->mediaIds($id)
             : [];
         foreach ($teamIds as $teamId) {
-            $this->api->delete($apiResource, [], ['team' => $teamId, $idField => $id]);
+            $this->deleteJoin($apiResource, $domain, ['team' => $teamId, $idField => $id]);
             foreach ($mediaIds as $mediaId) {
-                $this->api->delete($apiResource, [], ['team' => $teamId, $idField => $mediaId]);
+                $this->deleteJoin($apiResource, $domain, ['team' => $teamId, $idField => $mediaId]);
             }
         }
         return $teamIds;
+    }
+
+    /**
+     * Deletes one join row through the API.
+     *
+     * TeamSiteAdapter::delete() reads the identifiers from the request id
+     * (the second argument of ApiManager::delete()); TeamResourceAdapter
+     * and TeamResourceTemplateAdapter read them from the request data
+     * (the third argument), so the shape differs by domain.
+     *
+     * @param string $apiResource The join API resource name.
+     * @param string $domain The join domain.
+     * @param array $identifiers The team and resource identifiers.
+     */
+    private function deleteJoin(string $apiResource, string $domain, array $identifiers): void
+    {
+        if ($domain === 'site') {
+            $this->api->delete($apiResource, $identifiers);
+        } else {
+            $this->api->delete($apiResource, [], $identifiers);
+        }
     }
 
     /**

@@ -281,6 +281,23 @@ class TeamMembershipServiceTest extends TestCase
         $service->detachTeams('site', 5, [2], false);
     }
 
+    public function testDetachTeamsSiteDomainPassesIdentifiersAsSecondArgument(): void
+    {
+        $seen = [];
+        $connection = $this->createMock(Connection::class);
+        $api = $this->createMock(ApiManager::class);
+        $api->expects($this->once())
+            ->method('delete')
+            ->willReturnCallback(function (string $resource, array $id, array $data = []) use (&$seen): void {
+                $seen[] = [$resource, $id, $data];
+            });
+        $service = $this->service($this->user('global_admin'), $api, $connection);
+        $this->assertSame([2], $service->detachTeams('site', 5, [2], false));
+        // TeamSiteAdapter::delete() reads the identifiers from the
+        // request id (second argument), not the data (third).
+        $this->assertSame([['team-site', ['team' => 2, 'site' => 5], []]], $seen);
+    }
+
     public function testDetachTeamsResourceWithMediaRemovesMediaRowsToo(): void
     {
         $seen = [];
@@ -337,6 +354,30 @@ class TeamMembershipServiceTest extends TestCase
         $service = $this->service($this->user('global_admin'), $api, $connection);
         $result = $service->setTeams('resource', 5, null, false);
         $this->assertSame(['added' => [], 'removed' => [2, 3]], $result);
+    }
+
+    public function testSetTeamsSiteDomainDelegatesToSiteDeleteShape(): void
+    {
+        $seen = [];
+        $connection = $this->createMock(Connection::class);
+        $connection->method('fetchFirstColumn')->willReturn(['2', '4']);
+        $api = $this->createMock(ApiManager::class);
+        $api->method('delete')->willReturnCallback(function (string $resource, array $id, array $data = []) use (&$seen): void {
+            $seen[] = ['delete', $resource, $id, $data];
+        });
+        $api->method('create')->willReturnCallback(function (string $resource, array $data) use (&$seen): void {
+            $seen[] = ['create', $resource, $data];
+        });
+        $service = $this->service($this->user('global_admin'), $api, $connection);
+        $result = $service->setTeams('site', 5, [4, 5], false);
+        $this->assertSame(['added' => [5], 'removed' => [2]], $result);
+        $this->assertSame(
+            [
+                ['delete', 'team-site', ['team' => 2, 'site' => 5], []],
+                ['create', 'team-site', ['team' => 5, 'site' => 5]],
+            ],
+            $seen
+        );
     }
 
     public function testSetTeamsUnchangedListsMakeNoApiCalls(): void
