@@ -80,6 +80,7 @@ return [
             \Teams\Service\AclRuleManager::class => \Teams\Service\AclRuleManagerFactory::class,
             \Teams\Service\CoreProjectionSync::class => \Teams\Service\CoreProjectionSyncFactory::class,
             \Teams\Service\TeamContext::class => \Teams\Service\TeamContextFactory::class,
+            \Teams\Service\TeamMembershipService::class => \Teams\Service\TeamMembershipServiceFactory::class,
             \Teams\Service\TeamPermissionChecker::class => \Teams\Service\TeamPermissionCheckerFactory::class,
             \Teams\Service\TeamVisibilityQuery::class => \Teams\Service\TeamVisibilityQueryFactory::class,
             // Wraps API writes and the core-projection update in one transaction (ADR-016).
@@ -91,6 +92,8 @@ return [
             \Teams\Service\TeamContext::class => false,
             // Holds the request-scoped TeamContext; sharing would keep the first user's context across later searches.
             \Teams\Service\TeamVisibilityQuery::class => false,
+            // Holds the request-scoped TeamContext; sharing would keep the first user's context across later requests.
+            \Teams\Service\TeamMembershipService::class => false,
         ],
     ],
     'form_elements' => [
