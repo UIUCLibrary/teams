@@ -16,16 +16,24 @@ use Teams\Service\TeamPermissionChecker;
 /**
  * ACL bridge between the Laminas ACL and TeamPermissionChecker.
  *
- * AclRuleManager registers this assertion only for the two domains it
- * polices: the resource domain (ITEM, ITEM_SET, MEDIA, ASSET,
- * RESOURCE_TEMPLATE entities and their adapters, plus the Teams team
- * resource entities) and the site domain (SITE, SITE_PAGE entities and
- * their adapters). For those classes it maps the requested privilege onto
+ * AclRuleManager registers this assertion only for the domains it polices:
+ * the resource domain (ITEM, ITEM_SET, MEDIA, ASSET, RESOURCE_TEMPLATE
+ * entities and their adapters, the Teams team resource entities, and the
+ * team-resource and team-resource-template join adapters), the site domain
+ * (SITE, SITE_PAGE entities and their adapters, and the team-site join
+ * adapter), and the team_user domain (the team-user join adapter). For
+ * those classes it maps the requested privilege onto
  * TeamPermissionChecker::isAllowed(); the checker's rule table is the only
- * policy the assertion applies. The Teams entity classes outside the two
- * domains (Team, TeamRole, TeamUser, TeamSite) are never registered with
- * this assertion — TeamRole is allowed to global admins directly in
- * AclRuleManager — so they are not policed here.
+ * policy the assertion applies. The Teams entity classes outside the three
+ * domains (Team, TeamRole) are never registered with this assertion —
+ * TeamRole is allowed to global admins directly in AclRuleManager — so they
+ * are not policed here.
+ *
+ * Adapter-level checks (core and join adapters) are answered from the
+ * checker with the user's current team and no in-team resource test: the
+ * adapters' own teamAuthority() validates the specific team id from the
+ * request. Entity classes keep the full flow, including the current
+ * membership and the resource-in-team test.
  *
  * Read and search of a resource in the user's current team are always
  * allowed (visibility is a workspace scope, not a permission).
@@ -96,6 +104,39 @@ class TeamRolePermissionAssertion implements AssertionInterface
     ];
 
     /**
+     * Teams join API adapter classes for the resource domain. Registered
+     * with the ACL assertion by AclRuleManager so the team permission table
+     * decides who may create, update and delete join rows through the API.
+     */
+    public const JOIN_RESOURCE_ADAPTERS_FOR_ACL = [
+        \Teams\Api\Adapter\TeamResourceAdapter::class,
+        \Teams\Api\Adapter\TeamResourceTemplateAdapter::class,
+    ];
+
+    /**
+     * Teams join API adapter classes for the site domain.
+     */
+    public const JOIN_SITE_ADAPTERS_FOR_ACL = [
+        \Teams\Api\Adapter\TeamSiteAdapter::class,
+    ];
+
+    /**
+     * Teams join API adapter classes for the team_user domain.
+     */
+    public const JOIN_TEAM_USER_ADAPTERS_FOR_ACL = [
+        \Teams\Api\Adapter\TeamUserAdapter::class,
+    ];
+
+    /**
+     * Every Teams join API adapter, merged across the three domains.
+     */
+    public const JOIN_ADAPTERS_FOR_ACL = [
+        ...self::JOIN_RESOURCE_ADAPTERS_FOR_ACL,
+        ...self::JOIN_SITE_ADAPTERS_FOR_ACL,
+        ...self::JOIN_TEAM_USER_ADAPTERS_FOR_ACL,
+    ];
+
+    /**
      * Every resource-domain class this assertion polices: the resource
      * entities and adapters merged.
      */
@@ -112,6 +153,7 @@ class TeamRolePermissionAssertion implements AssertionInterface
         \Omeka\Api\Adapter\MediaAdapter::class,
         \Omeka\Api\Adapter\AssetAdapter::class,
         \Omeka\Api\Adapter\ResourceTemplateAdapter::class,
+        ...self::JOIN_RESOURCE_ADAPTERS_FOR_ACL,
     ];
 
     /**
@@ -123,6 +165,25 @@ class TeamRolePermissionAssertion implements AssertionInterface
         \Omeka\Entity\SitePage::class,
         \Omeka\Api\Adapter\SiteAdapter::class,
         \Omeka\Api\Adapter\SitePageAdapter::class,
+        ...self::JOIN_SITE_ADAPTERS_FOR_ACL,
+    ];
+
+    /**
+     * Every team_user-domain class this assertion polices: the team-user
+     * join adapter.
+     */
+    private const TEAM_USER_DOMAINS = [
+        ...self::JOIN_TEAM_USER_ADAPTERS_FOR_ACL,
+    ];
+
+    /**
+     * Every adapter class this assertion answers directly from the
+     * checker: the core and join adapters merged.
+     */
+    private const ALL_ADAPTERS_FOR_ACL = [
+        ...self::RESOURCE_ADAPTERS_FOR_ACL,
+        ...self::SITE_ADAPTERS_FOR_ACL,
+        ...self::JOIN_ADAPTERS_FOR_ACL,
     ];
 
     /**
@@ -159,9 +220,14 @@ class TeamRolePermissionAssertion implements AssertionInterface
      * Assert whether the current user may perform the privilege on the
      * resource, per the team permission rule table.
      *
-     * Creates and batch operations never need the resource-in-team test:
-     * the resource does not belong to a team yet (create), or the batch
-     * privileges only control form controls (batch update and delete,
+     * Adapter classes (core and join) are answered directly from the
+     * checker with the user's current team: the adapter-level check is about
+     * the join row the caller is creating or removing, and the adapters'
+     * own teamAuthority() validates the specific team id from the request.
+     *
+     * Entity creates and batch operations never need the resource-in-team
+     * test: the resource does not belong to a team yet (create), or the
+     * batch privileges only control form controls (batch update and delete,
      * which in practice run as a series of individual operations).
      *
      * @param Acl $acl
@@ -186,10 +252,16 @@ class TeamRolePermissionAssertion implements AssertionInterface
             $domain = 'resource';
         } elseif (in_array($resourceClass, self::SITE_DOMAINS, true)) {
             $domain = 'site';
+        } elseif (in_array($resourceClass, self::TEAM_USER_DOMAINS, true)) {
+            $domain = 'team_user';
         } else {
-            // A class outside the two policed domains (e.g. Job, Property)
+            // A class outside the policed domains (e.g. Job, Property)
             // is not authorized by this assertion.
             return false;
+        }
+
+        if (in_array($resourceClass, self::ALL_ADAPTERS_FOR_ACL, true)) {
+            return $this->assertAdapter($user, $privilege, $domain);
         }
 
         if ($privilege === 'create') {
@@ -212,6 +284,38 @@ class TeamRolePermissionAssertion implements AssertionInterface
         }
         if ($privilege === 'update' || $privilege === 'delete') {
             return $this->checker->isAllowed($user, $privilege, $domain, $teamUser->getTeam()->getId());
+        }
+        return false;
+    }
+
+    /**
+     * Answer an adapter-level check from the checker with the user's
+     * current team, mapping the requested privilege onto the checker's
+     * actions.
+     *
+     * @param User $user
+     * @param string|null $privilege
+     * @param string $domain
+     * @return bool
+     */
+    private function assertAdapter(User $user, ?string $privilege, string $domain): bool
+    {
+        // Read and search of join rows are workspace scope, not a
+        // permission: any member may read them (the adapters' buildQuery
+        // filters to the current team), and the team-resource delete path
+        // searches existing join rows through the API. A user without any
+        // membership is still denied everything.
+        if ($privilege === 'read' || $privilege === 'search') {
+            return $this->currentMembership($user) !== null;
+        }
+        if ($privilege === 'create') {
+            return $this->checker->isAllowed($user, 'add', $domain);
+        }
+        if (in_array($privilege, ['update', 'batch_update', 'batch_update_all'], true)) {
+            return $this->checker->isAllowed($user, 'update', $domain);
+        }
+        if (in_array($privilege, ['delete', 'batch_delete', 'batch_delete_all'], true)) {
+            return $this->checker->isAllowed($user, 'delete', $domain);
         }
         return false;
     }

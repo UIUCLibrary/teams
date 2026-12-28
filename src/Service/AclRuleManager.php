@@ -37,6 +37,30 @@ class AclRuleManager
     ];
 
     /**
+     * Privileges registered for the Teams join API adapters. The adapters'
+     * own teamAuthority() checks validate the specific team id from the
+     * request; these rules only decide whether the caller may use the join
+     * API at all, per the team permission table.
+     */
+    private const JOIN_ADAPTER_PRIVILEGES = [
+        'create',
+        'update',
+        'delete',
+    ];
+
+    /**
+     * Join adapters whose write paths search join rows through the API
+     * (TeamResourceAdapter::delete checks for existing rows with an API
+     * search), so members must also be allowed to search them. Read and
+     * search of join rows are workspace scope, not a permission. Other
+     * join adapters keep search unregistered: a team-user search stays
+     * limited to global admins.
+     */
+    private const JOIN_ADAPTERS_WITH_API_SEARCH = [
+        \Teams\Api\Adapter\TeamResourceAdapter::class,
+    ];
+
+    /**
      * Core roles for which Omeka\Service\AclFactory registers a role-wide
      * catch-all `$acl->allow($role)` rule with no resource or privilege
      * (currently only "site_admin", via addRulesForSiteAdmin()).
@@ -87,6 +111,11 @@ class AclRuleManager
      */
     private $adapters;
 
+    /**
+     * @var array|null Cached list of Teams join API adapters for ACL rules
+     */
+    private $joinAdapters;
+
     public function __construct(TeamRolePermissionAssertion $assertion)
     {
         $this->assertion = $assertion;
@@ -108,6 +137,10 @@ class AclRuleManager
                 TeamRolePermissionAssertion::RESOURCE_ADAPTERS_FOR_ACL,
                 TeamRolePermissionAssertion::SITE_ADAPTERS_FOR_ACL
             );
+        }
+
+        if ($this->joinAdapters === null) {
+            $this->joinAdapters = TeamRolePermissionAssertion::JOIN_ADAPTERS_FOR_ACL;
         }
 
         // Get all roles from ACL and exclude global_admin
@@ -136,6 +169,27 @@ class AclRuleManager
         foreach ($this->adapters as $adapter) {
             foreach ($rolesToControl as $role) {
                 foreach (self::ADAPTER_PRIVILEGES as $privilege) {
+                    if ($this->coreForbidsEntirely($role, $adapter)) {
+                        continue;
+                    }
+                    if (in_array($role, self::ROLES_WITH_DEFAULT_ALLOW, true)) {
+                        $acl->deny($role, $adapter, $privilege, $denyAssertion);
+                    } else {
+                        $acl->allow($role, $adapter, $privilege, $this->assertion);
+                    }
+                }
+            }
+        }
+
+        // The Teams join API adapters: the team permission table decides who
+        // may create, update and delete join rows through the API.
+        foreach ($this->joinAdapters as $adapter) {
+            $privileges = self::JOIN_ADAPTER_PRIVILEGES;
+            if (in_array($adapter, self::JOIN_ADAPTERS_WITH_API_SEARCH, true)) {
+                $privileges[] = 'search';
+            }
+            foreach ($rolesToControl as $role) {
+                foreach ($privileges as $privilege) {
                     if ($this->coreForbidsEntirely($role, $adapter)) {
                         continue;
                     }
