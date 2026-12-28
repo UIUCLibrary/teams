@@ -5,6 +5,7 @@ use Laminas\Permissions\Acl\Acl;
 use Omeka\Entity\Item;
 use Omeka\Test\TestCase;
 use Teams\Acl\TeamRolePermissionAssertion;
+use Teams\Api\Adapter\TeamResourceAdapter;
 use Teams\Entity\TeamResource;
 use Teams\Entity\TeamRole;
 use Teams\Service\AclRuleManager;
@@ -27,6 +28,7 @@ class AclRuleManagerTest extends TestCase
             TeamRolePermissionAssertion::SITE_ENTITIES_FOR_ACL,
             TeamRolePermissionAssertion::RESOURCE_ADAPTERS_FOR_ACL,
             TeamRolePermissionAssertion::SITE_ADAPTERS_FOR_ACL,
+            TeamRolePermissionAssertion::JOIN_ADAPTERS_FOR_ACL,
             ['Teams\Controller\Index', 'Teams\Controller\Add', 'Teams\Controller\Update', TeamRole::class]
         );
         foreach ($resources as $resource) {
@@ -99,5 +101,31 @@ class AclRuleManagerTest extends TestCase
         $this->applyRules($acl, true);
 
         $this->assertTrue($acl->isAllowed('researcher', TeamResource::class, 'create'));
+    }
+
+    public function testJoinAdaptersAreGrantedPrivilegeOnlyWhenTeamAllows(): void
+    {
+        $denied = $this->buildAcl();
+        $allowed = $this->buildAcl();
+
+        $this->applyRules($denied, false);
+        $this->applyRules($allowed, true);
+
+        foreach (TeamRolePermissionAssertion::JOIN_ADAPTERS_FOR_ACL as $adapter) {
+            $this->assertFalse($denied->isAllowed('editor', $adapter, 'create'), $adapter);
+            $this->assertTrue($allowed->isAllowed('editor', $adapter, 'create'), $adapter);
+        }
+    }
+
+    public function testSiteAdminLosesJoinAdapterPrivilegeWhenTeamDenies(): void
+    {
+        $denied = $this->buildAcl();
+        $allowed = $this->buildAcl();
+
+        $this->applyRules($denied, false);
+        $this->applyRules($allowed, true);
+
+        $this->assertFalse($denied->isAllowed('site_admin', TeamResourceAdapter::class, 'create'));
+        $this->assertTrue($allowed->isAllowed('site_admin', TeamResourceAdapter::class, 'create'));
     }
 }

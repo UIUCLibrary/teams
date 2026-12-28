@@ -574,17 +574,31 @@ class AclSiteAndTemplateMatrixTest extends DbTestCase
     }
 
     /**
-     * Known bug: when Teams denies a non-global-admin's team-user create, the
-     * denial message reads the request's 'o:team' key, which the legacy
-     * 'team' payload does not carry, so building the message raises
-     * "Undefined array key "o:team"" instead of a PermissionDeniedException.
+     * Known bug: when the team-user adapter's own teamAuthority denies a
+     * non-global-admin's create, the denial message reads the request's
+     * 'o:team' key, which the legacy 'team' payload does not carry, so
+     * building the message raises "Undefined array key "o:team"" instead of
+     * a PermissionDeniedException.
+     *
+     * The join adapters are registered with the ACL assertion, so a create
+     * the team table denies for the caller's current team is denied at the
+     * manager level before the adapter runs. The adapter-level denial (and
+     * this message bug) is reached when the caller's current team allows
+     * the create but the target team is one the caller has no membership
+     * in.
      */
     public function testKnownBugTeamUserCreateDenialMessageUsesMissingOTeamKey(): void
     {
+        $homeTeam = $this->createTeam('known-bug-acl2-home');
         $team = $this->createTeam('known-bug-acl2');
         $role = $this->createTeamRole(TeamRolePermissions::NONE, 'known-bug-acl2-role');
-        $outsider = $this->createUser('site_admin');
+        $homeRole = $this->createTeamRole(
+            ['can_administer_team' => 1],
+            'known-bug-acl2-home-role'
+        );
+        $outsider = $this->createUser('editor');
         $victim = $this->createUser('author');
+        $this->addUserToTeam($outsider, $homeTeam, $homeRole, true);
         $this->login($outsider);
 
         try {

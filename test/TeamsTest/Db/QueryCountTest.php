@@ -31,13 +31,15 @@ class QueryCountTest extends DbTestCase
      * is one transaction, and each Doctrine flush inside it a savepoint, so
      * an extra flush per item still shows up here. Item create rose from 11
      * to 19 with the projection: 2 set-based reads and 6 transaction
-     * statements.
+     * statements. It rose again to 24 when the join write started going
+     * through the team-resource API adapter inside the item create: about
+     * 5 extra queries, measured 24.
      */
     private const CEILINGS = [
         'item_search_as_team_member' => 4,
         'site_update_adds_team' => 29,
         'team_update_adds_site' => 25,
-        'item_create_with_team' => 19,
+        'item_create_with_team' => 24,
     ];
 
     /**
