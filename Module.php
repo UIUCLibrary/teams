@@ -26,6 +26,7 @@ use Teams\Form\Element\RoleSelect;
 use Teams\Form\Element\TeamSelect;
 use Teams\Service\CoreProjectionSync;
 use Teams\Service\TeamContext;
+use Teams\Service\TeamMembershipService;
 use Teams\Service\TeamPermissionChecker;
 use Teams\Service\TeamVisibilityQuery;
 use Teams\Stdlib\TeamIds;
@@ -1458,63 +1459,14 @@ SQL;
     public function itemCreate(Event $event)
     {
         $request = $event->getParam('request');
-        $operation = $request->getOperation();
-        $em = $this->getServiceLocator()->get('Omeka\EntityManager');
-
-        if ($operation == 'create') {
-            $response = $event->getParam('response');
-            $resource = $response->getContent();
-            $team_key = '';
-            if (array_key_exists('team', $request->getContent())) {
-                $team_key = 'team';
-            } elseif (array_key_exists('add_team', $request->getContent())) {
-                $team_key = 'add_team';
-            }
-
-            if ($team_key) {
-                $teams = TeamIds::fromRequestValue($request->getContent()[$team_key]);
-                //add items to team
-                foreach ($teams as $team_id) {
-                    $team = $em->getRepository('Teams\Entity\Team')->findOneBy(['id' => $team_id]);
-                    $tr = new TeamResource($team, $resource);
-                    $em->persist($tr);
-
-                    //if there is media, add those to the team as well
-                    $media = $resource->getMedia();
-                    if (count($media) > 0) {
-                        foreach ($media as $m):
-                            $tr = new TeamResource($team, $m);
-                            $em->persist($tr);
-                        endforeach;
-                    }
-                }
-                $em->flush();
-            } else {
-                // No team explicitly specified (e.g. item stub created via the
-                // sidebar quick-create form). Fall back to the creating user's
-                // team so the new item is visible to team members: the current
-                // team when one is marked, otherwise the team joined first.
-                // Resolving the team never writes (ADR-018).
-                $context = $this->getServiceLocator()->get(TeamContext::class);
-                $user = $context->currentUser();
-                if ($user) {
-                    $teamId = $context->currentTeamId();
-                    if ($teamId !== null) {
-                        $team = $em->getRepository('Teams\Entity\Team')->findOneBy(['id' => $teamId]);
-                        $tr = new TeamResource($team, $resource);
-                        $em->persist($tr);
-
-                        $media = $resource->getMedia();
-                        if (count($media) > 0) {
-                            foreach ($media as $m) {
-                                $tr = new TeamResource($team, $m);
-                                $em->persist($tr);
-                            }
-                        }
-                        $em->flush();
-                    }
-                }
-            }
+        if ($request->getOperation() != 'create') {
+            return;
+        }
+        $resource = $event->getParam('response')->getContent();
+        $membership = $this->getServiceLocator()->get(TeamMembershipService::class);
+        $teamIds = $membership->teamIdsForNewResource($request->getContent(), 'team', 'add_team');
+        if ($teamIds !== []) {
+            $membership->attachTeams('resource', $resource->getId(), $teamIds, true);
         }
     }
 

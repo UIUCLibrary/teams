@@ -135,4 +135,35 @@ class ItemCreateTeamsTest extends DbTestCase
             $this->assertStringContainsString('getTeam()', $e->getMessage());
         }
     }
+
+    public function testCreateWithEmptyTeamKeyAssignsNoTeamEvenWithACurrentTeam(): void
+    {
+        $teamA = $this->createTeam();
+        $this->addUserToTeam($this->currentUser(), $teamA, $this->createTeamRole(), true);
+
+        $item = $this->api()->create('items', [
+            'o:title' => 'Explicitly teamless item',
+            'team' => [],
+        ])->getContent();
+
+        $this->assertSame([], $this->teamRowsFor($item->id()));
+    }
+
+    public function testCreateWithTeamKeyAndMediaAttachesItemAndMediaThroughTheService(): void
+    {
+        $teamA = $this->createTeam();
+        $teamB = $this->createTeam();
+
+        $item = $this->api()->create('items', [
+            'o:title' => 'Two-team item with media',
+            'team' => [$teamA->id(), $teamB->id()],
+            'o:media' => [['o:ingester' => 'html', 'html' => '<p>tm-1</p>']],
+        ])->getContent();
+        $media = $item->media();
+        $this->assertCount(1, $media);
+
+        $expected = [$teamA->id() => 1, $teamB->id() => 1];
+        $this->assertSame($expected, $this->teamRowsFor($item->id()));
+        $this->assertSame($expected, $this->teamRowsFor($media[0]->id()));
+    }
 }
